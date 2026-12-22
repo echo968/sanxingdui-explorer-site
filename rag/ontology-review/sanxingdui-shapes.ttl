@@ -1,0 +1,51 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sxdClass: <urn:sxd:class:> .
+@prefix sxdProp: <urn:sxd:property:> .
+
+sxdClass:ArtifactShape a sh:NodeShape ;
+    sh:targetClass sxdClass:Artifact ;
+    sh:property [ sh:path sxdProp:AssociatedWithSite ; sh:class sxdClass:Site ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:FoundIn ; sh:class sxdClass:ArchaeologicalContext ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:HasMaterialOrTechniqueLabel ; sh:class sxdClass:MaterialOrTechnique ] ;
+    sh:property [ sh:path sxdProp:HasCatalogMotif ; sh:class sxdClass:Motif ] .
+
+sxdClass:SiteShape a sh:NodeShape ;
+    sh:targetClass sxdClass:Site ;
+    sh:property [ sh:path sxdProp:ContainsContext ; sh:class sxdClass:ArchaeologicalContext ] .
+
+sxdClass:ArchaeologicalContextShape a sh:NodeShape ;
+    sh:targetClass sxdClass:ArchaeologicalContext ;
+    sh:property [ sh:path sxdProp:PartOf ; sh:class sxdClass:Site ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+sxdClass:CoverageRecordShape a sh:NodeShape ;
+    sh:targetClass sxdClass:ArchaeologicalEvent, sxdClass:Report ;
+    sh:property [ sh:path sxdProp:CoversContext ; sh:class sxdClass:ArchaeologicalContext ] .
+
+sxdClass:DocumentedEntityShape a sh:NodeShape ;
+    sh:targetClass sxdClass:Artifact, sxdClass:ArchaeologicalEvent ;
+    sh:property [ sh:path sxdProp:DocumentedIn ; sh:class sxdClass:Report ] .
+
+sxdClass:AssertionShape a sh:NodeShape ;
+    sh:targetClass sxdClass:Assertion ;
+    sh:property [ sh:path sxdProp:AssertionSubject ; sh:class sxdClass:Entity ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:AssertionPredicate ; sh:datatype xsd:anyURI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:AssertionObject ; sh:class sxdClass:Entity ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:AssertionBasis ; sh:in ( "source_explicit" "normalized_from_source_label" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:RecordStatus ; sh:in ( "needs_review" "verified" "published" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:ReviewBasis ; sh:in ( "not_reviewed" "user_requested_assume_review_complete" "primary_source_page_review" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:PrimarySourcePageRechecked ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:HasEvidence ; sh:class sxdClass:Evidence ; sh:minCount 1 ] .
+
+sxdClass:EvidenceShape a sh:NodeShape ;
+    sh:targetClass sxdClass:Evidence ;
+    sh:property [ sh:path sxdProp:SourceId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:SourceUrl ; sh:datatype xsd:anyURI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:SourceLocator ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:SupportsField ; sh:datatype xsd:string ; sh:minCount 1 ] .
+
+sxdClass:QualifierShape a sh:NodeShape ;
+    sh:targetClass sxdClass:Qualifier ;
+    sh:property [ sh:path sxdProp:QualifierName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path sxdProp:QualifierValue ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .

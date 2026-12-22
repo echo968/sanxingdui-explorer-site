@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script src="/experience/diy/session.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#121714">
+  <title>堆造 · 三星堆浮雕冰箱贴创作台</title>
+  <link rel="stylesheet" href="./style.css?v=fixed-light-400-20261204">
+  <script type="importmap">{"imports":{"three":"./assets/three/three.module.js"}}</script>
+  <script type="module" src="./app.js?v=fixed-light-400-20261204"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">堆</span><span><b>堆造</b><small>三星堆文创实验室</small></span></a>
+    <div class="project-title"><span class="saving-dot"></span><select id="projectPicker" class="project-picker" aria-label="切换项目"></select><input id="projectName" value="新建项目" aria-label="项目名称"><span class="saved-state" id="saveState">本地自动保存</span></div>
+    <div class="top-actions"><button class="icon-action" id="undoBtn" title="撤销">↶</button><button class="icon-action" id="redoBtn" title="重做">↷</button><button class="outline-action new-project-action" id="newProjectBtn">＋ 新建项目</button><button class="outline-action" id="saveBtn">保存方案</button><button class="primary-action" id="exportBtn">导出打样文件 <span>↗</span></button></div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="tool-rail">
+      <div class="rail-label">创作工具</div>
+      <button class="tool active" data-tool="select" title="选择与移动"><span>↖</span><small>选择</small></button>
+      <button class="tool" data-tool="brush" title="自由绘制金属线"><span>〰</span><small>画线</small></button>
+      <button class="tool" data-tool="area" title="绘制闭合珐琅区域"><span>⬡</span><small>色块</small></button>
+      <button class="tool" data-tool="fill" title="点击线稿封闭区域填色"><span>▨</span><small>填色</small></button>
+      <button class="tool" data-tool="text" title="在画布上放置铭文"><span>文</span><small>铭文</small></button>
+      <button class="tool" data-tool="eraser" title="点击删除笔画"><span>⌫</span><small>擦除</small></button>
+      <div class="rail-divider"></div>
+      <button class="tool" id="referenceBtn" title="上传要继续编辑的线稿"><span>▧</span><small>上传稿</small></button>
+      <div class="rail-spacer"></div><span class="rail-help" title="在中间画布直接绘制；右侧可调颜色、高度与边缘。">?</span>
+    </aside>
+
+    <section class="left-panel">
+      <div class="panel-kicker">CREATE / 01</div>
+      <h1>选一种创作方式</h1>
+      <div class="creation-mode-switch"><button class="mode-tab active" data-mode="templates">已有线稿 <span>07</span></button><button class="mode-tab" data-mode="ai">AI 共创 <span>✦</span></button></div>
+      <section id="templateMode" class="mode-content active">
+        <p class="mode-description">每个项目独立保存。换选其他线稿会新建干净画布；顶部可切回已有项目。</p>
+        <div class="sketch-grid" id="sketchGrid"></div>
+        <div class="guidance-panel" id="guidancePanel">
+          <div class="guidance-head"><b id="guideTitle">先选一款线稿</b><span id="guideProgress">0 / 3</span></div>
+          <div class="guide-steps"><button class="guide-step active" data-guide-step="1"><i>1</i><span><b>沿外轮廓描线</b><small>先画主体边缘</small></span></button><button class="guide-step" data-guide-step="2"><i>2</i><span><b>描出内部纹样</b><small>完成脸部与装饰线</small></span></button><button class="guide-step" data-guide-step="3"><i>3</i><span><b>点击封闭区填色</b><small>再自由调整珐琅色</small></span></button></div>
+          <p id="guideInstruction" class="guide-instruction">选择线稿后，画布会显示淡色引导线。你可以沿线描绘，也可以直接给封闭区域上色。</p>
+          <button id="startGuidanceBtn" class="guide-start" disabled>选择线稿开始引领 <span>→</span></button>
+          <button id="autoCompleteGuideBtn" class="guide-complete" disabled>一键补完剩余勾勒 <span>✦</span></button>
+          <small class="guide-complete-note">自动跳过已描过的线段，补绘结果可撤销</small>
+        </div>
+      </section>
+      <section id="aiMode" class="mode-content ai-workflow">
+        <div class="ai-heading"><span class="ai-star">✦</span><div><b>从灵感开始共创</b><small id="aiServiceStatus">正在读取本地知识库状态…</small></div></div>
+        <section class="ai-step"><div class="ai-step-title"><i>01</i><b>描述你的创意</b><button id="clearIdeaBtn" class="quiet-button">清空</button></div>
+          <textarea id="ideaInput" maxlength="500" placeholder="描述主体、动作、氛围和想保留的特征，例如：一只展翅神鸟，保留长尾和冠羽，加入太阳纹，整体轻盈对称。"></textarea>
+          <div class="ai-inline-meta"><span>灵感标签（可多选）</span><span id="ideaCount">0 / 500</span></div>
+          <div class="idea-chips"><button data-idea="青铜面具">青铜面具</button><button data-idea="神鸟">神鸟</button><button data-idea="神兽">神兽</button><button data-idea="人物">人物</button><button data-idea="太阳形器">太阳形器</button><button data-idea="云雷纹">云雷纹</button></div>
+          <label class="field-label" for="kbCategory">文物类别筛选</label><div class="ai-inline-controls"><select id="kbCategory" class="constraint-select"><option value="">全部类别</option><option>青铜器</option><option>玉器</option><option>陶器</option><option>石器</option><option>金器</option></select><button id="kbSearchBtn" class="secondary-button">检索文物灵感</button></div>
+          <div id="kbSearchStatus" class="ai-status-line">点击检索后，将只搜索本地 300 条文物记录。</div><div id="kbResults" class="kb-results"></div>
+          <div class="selected-refs-head"><b>已选参考 <span id="selectedRefCount">0</span></b><button id="clearRefsBtn" class="quiet-button">清空</button></div><div id="kbSelected" class="selected-refs"><span class="empty-inline">选择一张或多张文物图录作为灵感参考。</span></div>
+        </section>
+        <section class="ai-step"><div class="ai-step-title"><i>02</i><b>调整设计方向</b></div>
+          <label class="field-label" for="fidelity">文物特征保留程度</label><select id="fidelity" class="constraint-select"><option value="inspired">灵感参考</option><option value="borrowed" selected>明显借鉴</option><option value="close">高度贴近</option></select>
+          <label class="field-label" for="complexity">线稿复杂度</label><select id="complexity" class="constraint-select"><option value="simple">简洁</option><option value="medium" selected>适中</option><option value="ornate">繁复</option></select>
+          <label class="range-field"><span>对称程度</span><input id="symmetry" type="range" min="0" max="100" value="65"><b id="symmetryValue">65%</b></label>
+          <label class="range-field"><span>装饰密度</span><input id="ornamentDensity" type="range" min="0" max="100" value="45"><b id="ornamentValue">45%</b></label>
+          <label class="range-field"><span>主体占画面</span><input id="subjectScale" type="range" min="55" max="90" value="76"><b id="subjectValue">76%</b></label>
+          <details class="prompt-details"><summary>查看并编辑最终生成提示</summary><textarea id="finalPrompt" maxlength="3000" aria-label="最终生成提示"></textarea></details>
+        </section>
+        <section class="ai-step"><div class="ai-step-title"><i>03</i><b>生成线稿</b></div>
+          <button class="ai-generate" id="generateBtn" disabled>选择文物参考后生成 1 张线稿 <span>✦</span></button><button id="cancelJobBtn" class="secondary-button hidden">取消生成</button>
+          <div id="aiStatus" class="ai-status-line">AI 生图服务尚未配置。配置服务端 API Key 后可真实生成。</div><div id="aiCandidates" class="ai-candidates"></div>
+          <button id="importAiBtn" class="ai-import-button" disabled>使用这张线稿并导入干净新项目 →</button>
+          <p class="ai-disclaimer">提交生成时，所选图录裁图、创意描述和设计参数会发送到服务端配置的图像模型。文物图片来源可追溯，但使用权仍待核实。生成结果是 AI 创意设计稿，不是考古复原图；导入后作为栅格引导底稿，描线和填色仍由你继续编辑。</p>
+        </section>
+      </section>
+      <div class="panel-footnote"><span id="shapeCount">0 个设计元素</span> · 描线和填色都可撤销、改色与继续调整</div>
+    </section>
+
+    <section class="work-area">
+      <div class="work-toolbar">
+        <div class="view-switch" role="tablist" aria-label="编辑视图"><button class="view-tab active" data-view="2d">平面设计</button><button class="view-tab" data-view="3d">立体预览 <span class="live-pill">LIVE</span></button></div>
+        <div class="canvas-actions"><button id="zoomOut" title="缩小">−</button><span id="zoomReadout">100%</span><button id="zoomIn" title="放大">＋</button><i></i><button id="centerBtn">居中</button><button id="gridBtn" class="active">网格</button></div>
+      </div>
+      <div class="stage-wrap" id="stageWrap">
+        <div class="stage-hud"><span class="hud-chip" id="stageMode">2D · 正视设计</span><span class="hud-chip size-chip">成品预估 68 × 82 mm</span></div>
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="designCanvas" width="720" height="860" aria-label="冰箱贴二维设计画布"></canvas>
+          <canvas id="productCanvas" aria-label="冰箱贴三维预览"></canvas>
+          <div class="drawing-cursor" id="cursorHint">画出你的第一条金线</div>
+        </div>
+        <div class="stage-bottom"><span id="interactionHint">沿着线稿引导绘制；点击封闭区域即可填色</span><span class="stage-keys"><kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销</span></div>
+      </div>
+      <div class="bottom-bar"><div class="bottom-info"><span class="status-led"></span><span id="statusText">空白底坯已就绪，从画布直接开始</span></div><div class="bottom-actions"><button id="pngBtn">导出效果图</button><button id="view3dBtn">查看真实浮雕 <span>→</span></button></div></div>
+    </section>
+
+    <aside class="inspector">
+      <div class="inspector-tabs"><button class="inspector-tab active" data-panel="properties">属性与材质</button><button class="inspector-tab" data-panel="layers">设计图层 <span class="beta">编辑</span></button></div>
+      <div class="panel-view active" id="propertiesPanel">
+        <div class="inspector-empty" id="emptyInspector"><div class="empty-glyph">✳</div><b>选中一笔，开始精修</b><p>在画布上点击已有笔画或珐琅区域。你也可以在右侧调整底坯材质。</p></div>
+        <div class="selected-inspector hidden" id="selectedInspector">
+          <div class="selected-title"><span class="selected-kind" id="selectedKind">笔画</span><button id="deleteSelected" aria-label="删除所选">删除</button></div>
+          <label class="property-row"><span>颜色</span><input id="selectedColor" type="color" value="#21965c"></label>
+          <label class="property-row"><span>尺寸缩放</span><input id="scaleSlider" type="range" min="0.6" max="1.8" step="0.05" value="1"></label>
+          <label class="property-row"><span>旋转角度</span><input id="rotationSlider" type="range" min="-180" max="180" step="1" value="0"></label>
+          <label class="property-row"><span>浮雕高度</span><input id="selectedHeight" type="range" min="0.4" max="3.2" step="0.1" value="1.2"></label>
+          <button class="text-button" id="duplicateBtn">复制所选部件 <span>⌘D</span></button>
+        </div>
+        <div class="inspector-divider"></div>
+        <div class="inspector-section-head"><b>底坯材质</b><span>点击切换</span></div>
+        <div class="base-materials"><button class="base-choice active" data-base="#174f3b"><span class="base-sample jade"></span><small>古蜀翠玉</small></button><button class="base-choice" data-base="#1c283f"><span class="base-sample cobalt"></span><small>青金石</small></button><button class="base-choice" data-base="#802f2d"><span class="base-sample lacquer"></span><small>朱漆</small></button></div>
+        <div class="inspector-divider"></div>
+        <div class="inspector-section-head"><b>描绘与配色</b><span>全局与选中部件</span></div>
+        <section class="quick-width-control" aria-label="金线粗细控制"><div class="quick-width-head"><b>金线粗细</b><span id="brushReadout">1.20 mm</span></div><input id="widthSlider" type="range" min="0.2" max="4.2" step="0.05" value="1.2" aria-label="调整金线粗细"><small>可选 0.20–4.20 mm；细于 1 mm 的线条会提示打样风险</small></section>
+        <section class="control-block color-block">
+          <div class="control-heading"><b id="paletteTitle">珐琅填充色</b><span id="paletteHint">选择后点击区域填色</span></div>
+          <div class="swatches" id="swatches">
+            <button class="swatch selected" data-color="#21965c" style="--swatch:#21965c" aria-label="翠绿"></button><button class="swatch" data-color="#e54032" style="--swatch:#e54032" aria-label="朱砂"></button><button class="swatch" data-color="#f2ad24" style="--swatch:#f2ad24" aria-label="琥珀"></button><button class="swatch" data-color="#1878b9" style="--swatch:#1878b9" aria-label="钴蓝"></button><button class="swatch" data-color="#a43ec2" style="--swatch:#a43ec2" aria-label="紫晶"></button><button class="swatch" data-color="#f06b25" style="--swatch:#f06b25" aria-label="朱橙"></button><button class="swatch" data-color="#f2dfb2" style="--swatch:#f2dfb2" aria-label="象牙白"></button><label class="custom-swatch" title="自定义颜色"><input id="customColor" type="color" value="#23a466"><span>＋</span></label>
+          </div>
+          <div class="material-chip"><span class="metal-dot"></span><span><b>鎏金分隔线</b><small>拉丝黄铜 · 凸起边线</small></span><span class="metal-check">✓</span></div>
+        </section>
+        <section class="control-block drawing-settings">
+          <div class="control-heading"><b>浮雕高度</b><span id="heightReadout">1.2 mm</span></div>
+          <label class="slider-label"><span>凸起高度</span><input id="heightSlider" type="range" min="0.4" max="2.8" step="0.1" value="1.2"></label>
+          <div class="scale-hints"><span>细线</span><span>精工压铸</span><span>立体浮雕</span></div>
+          <small class="height-help">切换“立体预览”查看；选中金线时会同步调整</small>
+        </section>
+      </div>
+      <div class="panel-view" id="layersPanel"><div class="inspector-section-head"><b>设计元素</b><span id="layerCount">0 项</span></div><div id="designLayers" class="design-layers"><div class="layer-empty">描线、填色或添加铭文后，元素会在这里分层显示。</div></div><div class="inspector-divider"></div><div class="inspector-section-head"><b>AI 灵感来源</b><span>项目记录</span></div><div id="aiProjectSources" class="ai-project-sources"><p class="layer-note">当前项目没有 AI 文物参考记录。</p></div></div>
+      <div class="quality-card"><div><span class="quality-icon">✓</span><b>打样适配</b></div><p id="qualityMessage">当前画布符合常见冰箱贴尺寸</p><button id="checkBtn">检查我的设计 <span>→</span></button></div>
+    </aside>
+  </main>
+  <input id="aiLineartFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop hidden" id="textModal"><form class="text-modal" id="textForm"><button type="button" class="modal-close" id="closeTextModal">×</button><span class="panel-kicker">LETTERING / 铭文</span><h2>刻下你的铭文</h2><input id="textValue" maxlength="12" placeholder="例如：古蜀有灵" autocomplete="off"><div class="modal-actions"><button type="button" id="cancelText">取消</button><button type="submit">放置铭文</button></div></form></div>
+</body>
+</html>

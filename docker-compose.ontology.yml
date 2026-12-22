@@ -1,0 +1,12 @@
+services:
+  fuseki:
+    image: fairgateway/fuseki:6.3.0
+    container_name: sanxingdui-fuseki
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3030:3030"
+    volumes:
+      - ./rag/ontology-review/fuseki-config.ttl:/fuseki/config.ttl:ro
+      - ./rag/ontology-review/fuseki-data:/fuseki/databases
+    environment:
+      JAVA_OPTIONS: "-Xms512m -Xmx2g"

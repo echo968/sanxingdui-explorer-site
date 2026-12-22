@@ -10,6 +10,7 @@
   let phase = 1;
   let evidenceOrder = [];
   let activeEvidenceId = null;
+  let lastSubmittedEvidenceId = null;
   let selectedEvidenceTier = null;
   let evidenceSubmitted = false;
   let judgmentChoices = {};
@@ -825,8 +826,9 @@
       stage=phase===1?'reading':phase===2?'evidence':'judgment';
       if(stage==='reading') materialId=data.reading_sections[readingIndex]?.id||'';
       else if(stage==='evidence'){
-        materialId=activeEvidenceId||data.evidence_cards.find(item=>!assignments[item.id])?.id||data.evidence_cards[0]?.id||'';
-        submitted=Boolean(evidenceSubmitted||assignments[materialId]);choice=selectedEvidenceTier||assignments[materialId]||'';
+        const lastSubmittedStillAvailable = !activeEvidenceId && lastSubmittedEvidenceId && assignments[lastSubmittedEvidenceId];
+        materialId=activeEvidenceId||(lastSubmittedStillAvailable?lastSubmittedEvidenceId:null)||data.evidence_cards.find(item=>!assignments[item.id])?.id||data.evidence_cards[0]?.id||'';
+        submitted=Boolean((activeEvidenceId&&evidenceSubmitted)||assignments[materialId]);choice=selectedEvidenceTier||assignments[materialId]||'';
       }else{
         const qid=activeJudgmentId||data.judgment_questions.find(item=>!judgmentSubmitted[item.id])?.id||data.judgment_questions[0]?.id||'';
         materialId=qid;const current=data.judgment_questions.find(item=>item.id===qid);question=current?.prompt||'';sourceMaterialId=current?.source_material_id||'';
@@ -928,12 +930,12 @@
     }
     const tierChoice = event.target.closest('[data-evidence-tier]');
     if (tierChoice && !evidenceSubmitted) { selectedEvidenceTier = tierChoice.dataset.evidenceTier; renderActiveClaim(); [...document.querySelectorAll('[data-evidence-tier]')].find(button => button.dataset.evidenceTier === selectedEvidenceTier)?.focus(); return; }
-    if (event.target.closest('[data-evidence-submit]') && selectedEvidenceTier) { evidenceSubmitted = true; renderActiveClaim(); $('#learning-sort-dialog-content .learning-sort-feedback')?.focus(); return; }
+    if (event.target.closest('[data-evidence-submit]') && selectedEvidenceTier) { evidenceSubmitted = true; lastSubmittedEvidenceId=activeEvidenceId; renderActiveClaim(); $('#learning-sort-dialog-content .learning-sort-feedback')?.focus(); return; }
     if (event.target.closest('[data-evidence-retry]')) { selectedEvidenceTier = null; evidenceSubmitted = false; renderActiveClaim(); return; }
     if (event.target.closest('[data-evidence-collect]')) {
       const flyingRect = createFlyingCard();
       const landedTier = selectedEvidenceTier;
-      if (activeEvidenceId && selectedEvidenceTier) assignments[activeEvidenceId] = selectedEvidenceTier;
+      if (activeEvidenceId && selectedEvidenceTier) { assignments[activeEvidenceId] = selectedEvidenceTier; lastSubmittedEvidenceId=activeEvidenceId; }
       activeEvidenceId = null; selectedEvidenceTier = null; evidenceSubmitted = false; closeSortDialog(); renderClaims();
       requestAnimationFrame(() => animateCardToYear(flyingRect, landedTier));
       return;
@@ -958,7 +960,7 @@
     if (event.target.closest('#learning-judgment-return-evidence')) { phase = 2; renderClaims(); $('#learning-sort-stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'}); return; }
     if (event.target.closest('[data-return-reading]')) { phase = 1; renderReading(); $('#learning-reading-stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'}); return; }
     if (event.target.closest('[data-sort-redo]')) {
-      assignments = {}; judgmentChoices = {}; judgmentSubmitted = {}; activeEvidenceId = null; selectedEvidenceTier = null; evidenceSubmitted = false; phase = 2; saveLocalRecord('互动已重置，可以重新挑战。'); renderClaims(); return;
+      assignments = {}; judgmentChoices = {}; judgmentSubmitted = {}; activeEvidenceId = null; lastSubmittedEvidenceId=null; selectedEvidenceTier = null; evidenceSubmitted = false; phase = 2; saveLocalRecord('互动已重置，可以重新挑战。'); renderClaims(); return;
     }
     const chapter = event.target.closest('[data-learning-chapter]');
     if (chapter) {
@@ -966,7 +968,7 @@
       return;
     }
     if (event.target.closest('#learning-sort-reset')) {
-      assignments = {}; judgmentChoices = {}; judgmentSubmitted = {}; activeEvidenceId = null; selectedEvidenceTier = null; evidenceSubmitted = false; phase = 2; saveLocalRecord('互动已重置，可以重新挑战。'); renderClaims(); return;
+      assignments = {}; judgmentChoices = {}; judgmentSubmitted = {}; activeEvidenceId = null; lastSubmittedEvidenceId=null; selectedEvidenceTier = null; evidenceSubmitted = false; phase = 2; saveLocalRecord('互动已重置，可以重新挑战。'); renderClaims(); return;
     }
     if (event.target.closest('#learning-place-reading-prev')) { placeReadingIndex=Math.max(0,placeReadingIndex-1); renderPlaces(); saveLocalRecord('阅读进度已保存在本机浏览器。'); return; }
     if (event.target.closest('#learning-place-reading-next')) {
@@ -1024,7 +1026,7 @@
         catch (error) { $('#learning-local-status').textContent = `清除失败：${error.message || '请重试。'}`; button.disabled = false; return; }
         button.disabled = false;
       }
-      record = {discovery:'', evidence:'', nameChange:'', question:''}; assignments = {}; readingComplete = false; readingIndex = 0; phase = 1; evidenceOrder = []; activeEvidenceId = null; selectedEvidenceTier = null; evidenceSubmitted = false; judgmentChoices = {}; judgmentSubmitted = {}; placeStage=1; placeReadingIndex=0; placeReadingComplete=false; placeAssignments={}; placeCardOrder=[]; placeReviewOpen=false; selectedScope = null;
+      record = {discovery:'', evidence:'', nameChange:'', question:''}; assignments = {}; readingComplete = false; readingIndex = 0; phase = 1; evidenceOrder = []; activeEvidenceId = null; lastSubmittedEvidenceId=null; selectedEvidenceTier = null; evidenceSubmitted = false; judgmentChoices = {}; judgmentSubmitted = {}; placeStage=1; placeReadingIndex=0; placeReadingComplete=false; placeAssignments={}; placeCardOrder=[]; placeReviewOpen=false; selectedScope = null;
       if (!inAccount) localStorage.removeItem(storageKey); syncRecordFields(); renderClaims(); renderPlaces(); renderScope();
       $('#learning-local-status').textContent = inAccount ? '账号记录已清空。' : '本机记录已清空。'; return;
     }
@@ -1070,7 +1072,7 @@
   window.addEventListener('learning-origins:deactivate', () => { active = false; cancelAssistantPreview(); publishAssistantContext(); });
   window.addEventListener('account-user-changed', () => {
     cancelAssistantPreview();
-    active = false; assignments = {}; readingComplete = false; readingIndex = 0; phase = 1; evidenceOrder = []; judgmentChoices = {}; judgmentSubmitted = {};
+    active = false; assignments = {}; readingComplete = false; readingIndex = 0; phase = 1; evidenceOrder = []; lastSubmittedEvidenceId=null; judgmentChoices = {}; judgmentSubmitted = {};
     placeStage = 1; placeReadingIndex = 0; placeReadingComplete = false; placeAssignments = {}; placeCardOrder = []; selectedScope = null;
     record = {discovery:'', evidence:'', nameChange:'', question:''};
     $('#learning-origins-view .learning-origins-content').hidden = true;
@@ -1079,7 +1081,7 @@
   window.addEventListener('account-record-deleted', event => {
     if (event.detail?.collection !== 'learning_origins') return;
     cancelAssistantPreview();
-    assignments = {}; readingComplete = false; readingIndex = 0; phase = 1; evidenceOrder = []; judgmentChoices = {}; judgmentSubmitted = {};
+    assignments = {}; readingComplete = false; readingIndex = 0; phase = 1; evidenceOrder = []; lastSubmittedEvidenceId=null; judgmentChoices = {}; judgmentSubmitted = {};
     placeStage = 1; placeReadingIndex = 0; placeReadingComplete = false; placeAssignments = {}; placeCardOrder = []; selectedScope = null;
     record = {discovery:'', evidence:'', nameChange:'', question:''}; active = false;
   });

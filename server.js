@@ -12,16 +12,14 @@ const {pipeline} = require('node:stream');
 const {createGzip} = require('node:zlib');
 const {createAuthStore, validateUsername, validatePassword} = require('./auth-store');
 
+const {handleExperience} = require('./experience-gateway');
 const root = path.resolve(__dirname, 'dist');
 const port = Number(process.env.PORT || 4174);
 const textModel = process.env.ZHIPU_TEXT_MODEL || '';
 const guideLimits = new Map();
 const learningAssistantLimits = new Map();
+const ontologyQueryLimits = new Map();
 const guideNavigationLimits = new Map();
-const cozeWorkflowLimits = new Map();
-const cozeImageProxyLimits = new Map();
-const cozeImagePreviews = new Map();
-let cozeImagePreviewBytes = 0;
 const authLoginLimits = new Map();
 const authRegisterLimits = new Map();
 const authPasswordLimits = new Map();
@@ -31,13 +29,15 @@ const rememberedSessionDurationMs = 30 * 24 * 60 * 60 * 1000;
 const maxBodyBytes = 24 * 1024;
 const maxUserDataBodyBytes = 1024 * 1024;
 const maxArtworkBytes = 8 * 1024 * 1024;
-const cozeImagePreviewDurationMs = 6 * 60 * 60 * 1000;
-const maxCozeImagePreviewBytes = 64 * 1024 * 1024;
 const maxGuideQuestionLength = 500;
+const fusekiQueryUrl = process.env.FUSEKI_QUERY_URL || 'http://127.0.0.1:3030/sxd/query';
 const ragChunksPath = path.join(__dirname, 'rag', 'chunks.jsonl');
 const learningAssistantCore = require('./learning-assistant-core');
 const ragDocumentsPath = path.join(__dirname, 'rag', 'documents.jsonl');
 const sourceManifestPath = path.join(__dirname, 'data', 'sources.json');
+const graphNodesPath = path.join(__dirname, 'data', 'graph', 'nodes.jsonl');
+const graphEdgesPath = path.join(__dirname, 'data', 'graph', 'edges.jsonl');
+const structuredQaPath = path.join(__dirname, 'data', 'qa', 'knowledge.jsonl');
 const databasePath = process.env.SANXINGDUI_DATABASE_PATH || path.join(__dirname, 'storage', 'app.sqlite');
 const userFilesPath = path.join(__dirname, 'storage', 'user-files');
 const authStore = createAuthStore(databasePath);
@@ -50,7 +50,7 @@ const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.json':'application/json; charset=utf-8', '.jsonl':'application/x-ndjson; charset=utf-8', '.svg':'image/svg+xml',
   '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp4':'video/mp4', '.glb':'model/gltf-binary',
-  '.obj':'text/plain; charset=utf-8', '.woff2':'font/woff2', '.ico':'image/x-icon', '.pdf':'application/pdf'
+  '.wasm':'application/wasm', '.obj':'text/plain; charset=utf-8', '.woff2':'font/woff2', '.ico':'image/x-icon', '.pdf':'application/pdf'
 };
 
 function json(res, status, value) {
@@ -267,13 +267,6 @@ function imageTypeFromBytes(buffer) {
   return '';
 }
 
-function isCozeImageHost(hostname) {
-  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
-  return host === 'coze.cn' || host.endsWith('.coze.cn') || host === 'coze.com' || host.endsWith('.coze.com') ||
-    host === 'byteimg.com' || host.endsWith('.byteimg.com') || host === 'bytedance.net' || host.endsWith('.bytedance.net') ||
-    host === 'bytednsdoc.com' || host.endsWith('.bytednsdoc.com');
-}
-
 async function fetchPublicArtwork(urlText, redirects = 0, allowedHost = null) {
   let target;
   try { target = new URL(urlText); }
@@ -335,53 +328,6 @@ async function fetchPublicArtwork(urlText, redirects = 0, allowedHost = null) {
   });
   if (result.redirect) return fetchPublicArtwork(result.redirect, redirects + 1, allowedHost);
   return result;
-}
-
-async function createCozeImagePreview(req, res) {
-  if (!rateLimitByAddress(req, cozeImageProxyLimits, 24)) return json(res, 429, {error:'图片预览请求过于频繁，请稍后再试。'});
-  let input;
-  try { input = await readBody(req); }
-  catch (error) { return json(res, error.status || 400, {error:error.message || '图片预览请求无效。'}); }
-  if (typeof input.imageUrl !== 'string' || input.imageUrl.length > 4096) return json(res, 400, {error:'Coze 图片地址无效。'});
-  let source;
-  try { source = new URL(input.imageUrl); }
-  catch { return json(res, 400, {error:'Coze 图片地址无效。'}); }
-  if (source.protocol !== 'https:' || !isCozeImageHost(source.hostname) || source.username || source.password || (source.port && source.port !== '443')) {
-    return json(res, 403, {error:'图片预览只接受 Coze 工作流返回的可信 HTTPS 图片地址。'});
-  }
-  let image;
-  try { image = await fetchPublicArtwork(source.href, 0, isCozeImageHost); }
-  catch (error) { return json(res, error.status || 502, {error:error.message || '项目服务端暂时无法读取 Coze 图片。'}); }
-  const now = Date.now();
-  const removePreview = id => {
-    const preview = cozeImagePreviews.get(id);
-    if (!preview) return;
-    cozeImagePreviewBytes = Math.max(0, cozeImagePreviewBytes - preview.buffer.length);
-    cozeImagePreviews.delete(id);
-  };
-  for (const [id, preview] of cozeImagePreviews) if (preview.expiresAt <= now) removePreview(id);
-  while (cozeImagePreviews.size >= 50 || cozeImagePreviewBytes + image.buffer.length > maxCozeImagePreviewBytes) {
-    const oldestId = cozeImagePreviews.keys().next().value;
-    if (!oldestId) break;
-    removePreview(oldestId);
-  }
-  const id = crypto.randomUUID();
-  cozeImagePreviews.set(id, {buffer:image.buffer,mimeType:image.mimeType,expiresAt:now + cozeImagePreviewDurationMs});
-  cozeImagePreviewBytes += image.buffer.length;
-  return json(res, 200, {imageUrl:`/api/coze/images/${id}`,expiresAt:new Date(now + cozeImagePreviewDurationMs).toISOString()});
-}
-
-function serveCozeImagePreview(_req, res, url) {
-  const match = url.pathname.match(/^\/api\/coze\/images\/([a-f0-9-]{36})$/i);
-  if (!match) return json(res, 404, {error:'图片预览不存在。'});
-  const preview = cozeImagePreviews.get(match[1]);
-  if (!preview || preview.expiresAt <= Date.now()) {
-    if (preview) cozeImagePreviewBytes = Math.max(0, cozeImagePreviewBytes - preview.buffer.length);
-    cozeImagePreviews.delete(match[1]);
-    return json(res, 404, {error:'图片预览已过期，请重新生成。'});
-  }
-  res.writeHead(200, {'content-type':preview.mimeType,'content-length':preview.buffer.length,'cache-control':'private, max-age=300','x-content-type-options':'nosniff'});
-  return res.end(preview.buffer);
 }
 
 async function accountArtworks(req, res, url) {
@@ -704,6 +650,20 @@ async function queryGuide(req, res) {
     res.end();
     return;
   }
+  const boundaryResult = graphGapAnswer(question);
+  if (boundaryResult) return writeOntologyAnswer(res, boundaryResult);
+  const structuredQaRecord = matchStructuredQaRecord(question);
+  if (structuredQaRecord) return writeOntologyAnswer(res, answerStructuredQa(structuredQaRecord));
+  const ontologyPlan = buildOntologyQuestionPlan(question);
+  if (ontologyPlan) {
+    ontologyPlan.question = question;
+    try {
+      const ontologyResult = await answerOntologyQuestion(ontologyPlan);
+      if (ontologyResult) return writeOntologyAnswer(res, ontologyResult);
+    } catch (error) {
+      console.warn(`本体检索不可用，回退到文献 RAG：${error.name || 'Error'}`);
+    }
+  }
   if (!(process.env.DEEPSEEK_API_KEY || (process.env.ZHIPU_API_KEY && textModel))) return json(res, 503, {error:'问答模型尚未配置。请设置 DEEPSEEK_API_KEY，或配置 ZHIPU_API_KEY 和 ZHIPU_TEXT_MODEL。',configured:false});
   let rag;
   try {
@@ -839,6 +799,546 @@ async function queryLearningAssistant(req, res) {
   } finally { clearTimeout(timeout); }
 }
 
+const ontologySparqlPrefixes = `
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sxdClass: <urn:sxd:class:>
+PREFIX sxdProp: <urn:sxd:property:>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+`;
+
+const ontologyPredicateIris = {
+  found_in:'urn:sxd:property:FoundIn',
+  has_material_or_technique_label:'urn:sxd:property:HasMaterialOrTechniqueLabel',
+  associated_with_site:'urn:sxd:property:AssociatedWithSite',
+  covers_context:'urn:sxd:property:CoversContext',
+  documented_in:'urn:sxd:property:DocumentedIn',
+  part_of:'urn:sxd:property:PartOf',
+  contains_context:'urn:sxd:property:ContainsContext',
+  has_component_found_in_context:'urn:sxd:property:HasComponentFoundInContext',
+  has_related_component_from_context:'urn:sxd:property:HasRelatedComponentFromContext',
+};
+let ontologyNodeCache;
+
+function getOntologyNodes() {
+  if (!ontologyNodeCache) {
+    try { ontologyNodeCache = readJsonlFile(graphNodesPath); }
+    catch { ontologyNodeCache = []; }
+  }
+  return ontologyNodeCache;
+}
+
+function normalizeOntologyText(value) {
+  return String(value || '').normalize('NFKC').toLocaleLowerCase('zh-CN').replace(/[\s，。！？!?、,.；;：:（）()“”"'《》]/gu, '');
+}
+
+let structuredQaCache;
+let graphEdgeCache;
+function getStructuredQaRecords() {
+  if (!structuredQaCache) {
+    try { structuredQaCache = readJsonlFile(structuredQaPath); }
+    catch (error) { console.error('结构化问答记录加载失败：' + error.message); structuredQaCache = []; }
+  }
+  return structuredQaCache;
+}
+
+function getGraphEdges() {
+  if (!graphEdgeCache) {
+    try { graphEdgeCache = readJsonlFile(graphEdgesPath); }
+    catch { graphEdgeCache = []; }
+  }
+  return graphEdgeCache;
+}
+
+const structuredQaStopTokens = new Set(['这个','那个','哪些','什么','如何','怎么','是否','可以','能够','目前','现在','请问','一下','资料','记录','报告']);
+function structuredQuestionTokens(value) {
+  const normalized = normalizeOntologyText(value);
+  const tokens = new Set(normalized.match(/[a-z0-9]+/gu) || []);
+  const chars = [...normalized];
+  for (let index = 0; index + 1 < chars.length; index += 1) {
+    const pair = chars[index] + chars[index + 1];
+    if (/^[\p{Script=Han}]{2}$/u.test(pair) && !structuredQaStopTokens.has(pair)) tokens.add(pair);
+  }
+  return [...tokens];
+}
+
+function structuredQaScore(question, row) {
+  const query = normalizeOntologyText(question);
+  const target = normalizeOntologyText(row.question);
+  if (!query || !target) return 0;
+  if (query === target) return 1;
+  if (query.length >= 7 && (target.includes(query) || query.includes(target))) return 0.94;
+  const queryTokens = structuredQuestionTokens(question);
+  const targetTokens = structuredQuestionTokens(row.question + ' ' + (row.topic || ''));
+  if (queryTokens.length < 2 || targetTokens.length < 2) return 0;
+  const targetSet = new Set(targetTokens);
+  const overlap = queryTokens.filter(token => targetSet.has(token)).length;
+  const dice = (2 * overlap) / (queryTokens.length + targetSet.size);
+  const contexts = (row.related_context_ids || []).map(id => id.match(/sanxingdui-k([1-8])/i)?.[1]).filter(Boolean);
+  const asksContext = question.match(/\bK\s*([1-8])\b|([一二三四五六七八])号(?:祭祀)?坑/iu);
+  const askedPit = asksContext?.[1] || (asksContext?.[2] ? String(['','一','二','三','四','五','六','七','八'].indexOf(asksContext[2])) : '');
+  const contextBoost = askedPit && contexts.includes(askedPit) ? 0.12 : 0;
+  return Math.min(1, dice + contextBoost);
+}
+
+function matchStructuredQaRecord(question) {
+  const normalized = normalizeOntologyText(question);
+  if (/祭祀观念|信仰|宗教观念|象征着什么/u.test(normalized) && !/K[3-8]|三号|八号|祭祀器物掩埋坑/u.test(question)) return null;
+  const scored = getStructuredQaRecords().map(row => ({row, score:structuredQaScore(question, row)})).sort((a,b) => b.score - a.score);
+  const best = scored[0];
+  const runnerUp = scored[1];
+  if (!best || best.score < 0.34 || (runnerUp && best.score - runnerUp.score < 0.055)) return null;
+  return best.row;
+}
+
+function structuredQaCitations(row) {
+  return (row.evidence || []).slice(0, 6).map(evidence => ({
+    id:evidence.source_id,
+    evidenceId:row.id,
+    kind:'structured_qa',
+    title:evidence.title || '三星堆考古资料',
+    publisher:evidence.publisher || '',
+    url:evidence.url || null,
+    locator:evidence.locator || '',
+    status:row.status || 'needs_review',
+    note:[evidence.evidence_note || '', row.status === 'needs_review' ? '对应结构化问答记录仍标记为 needs_review，来源页面尚未完成独立审核。' : ''].filter(Boolean).join(' '),
+    snippet:'支持内容：' + ((evidence.supports || []).join('、') || row.topic || '相关事实') + (evidence.evidence_note ? '。' + evidence.evidence_note : '')
+  }));
+}
+
+function answerStructuredQa(row) {
+  const caveats = [...(row.caveats || [])];
+  if (row.status === 'needs_review') caveats.push('此答案来自结构化问答记录，当前状态为 needs_review；请通过下方来源定位核对原文。');
+  if (row.answer_kind === 'research_inference' || row.answer_kind === 'interpretation') caveats.push('该记录包含研究解释；回答时应明确归属到来源，不应表述为无争议事实。');
+  if (row.id === 'qa-cross-pit-bronze-altar-status') caveats.push('记录中的陈列状态来自2023年报道，不代表当前展陈状态。');
+  return {answer:row.answer, citations:structuredQaCitations(row), caveats:[...new Set(caveats)], retrieval:'structured_qa'};
+}
+
+function graphGapAnswer(question) {
+  const text = String(question || '').normalize('NFKC');
+  const nodes = getOntologyNodes();
+  const edges = getGraphEdges();
+  if (/祭祀观念|信仰|宗教观念|象征着什么|说明了怎样/u.test(text) && !/K[3-8]|三号|八号|祭祀器物掩埋坑/u.test(text)) {
+    const record = getStructuredQaRecords().find(row => row.id === 'qa-ritual-pits-function-hypothesis');
+    if (record) return {
+      answer:'仅凭器物与坑位关系，不能确定唯一的祭祀观念。现有发掘简报提出K3、K8可能与被破坏祭祀器物的掩埋有关；这是报告中的考古解释，不是已经证实的信仰定论。',
+      citations:structuredQaCitations(record),
+      caveats:[...(record.caveats || []),'本回答只概括已收录的研究解释；不能由器物组合直接推出古蜀人的完整信仰体系。','结构化问答记录仍标记为 needs_review。'],
+      retrieval:'structured_qa'
+    };
+  }
+  if (/坐标|经纬度/u.test(text) && /坑|\bK[1-8]\b/iu.test(text)) {
+    return {answer:'当前数据没有经过审核的坑位精确坐标，不能用遗址级坐标代替坑口坐标。', citations:[], caveats:['空间证据记录仍为 needs_review。'], retrieval:'no_evidence'};
+  }
+  if (/待审核|待复核|仍处于审核|尚未审核|独立复核/u.test(text) && /关系|图谱|来源/u.test(text)) {
+    const total = edges.length;
+    const verified = edges.filter(edge => edge.record_status === 'verified').length;
+    const needsReview = edges.filter(edge => edge.record_status === 'needs_review').length;
+    const unchecked = edges.filter(edge => edge.review?.primary_source_page_rechecked !== true).length;
+    return {answer:'当前发布关系图共 ' + total + ' 条边，其中 ' + verified + ' 条标记为 verified、' + needsReview + ' 条标记为 needs_review。verified 状态采用用户指定的默认复核依据；其中 ' + unchecked + ' 条原始来源页面尚未独立核验。若“复核”指查原始文献，不能据发布状态宣称已经完成。', citations:[], caveats:['发布图谱状态与原始来源页面独立核验是两件事。'], retrieval:'ontology_governance'};
+  }
+  if (/展厅|展览|陈列/u.test(text) && /哪些|什么|器物|文物|展出/u.test(text)) {
+    const exhibitionIds = new Set(nodes.filter(node => node.entity_type === 'exhibition').map(node => node.id));
+    const memberEdges = edges.filter(edge => (exhibitionIds.has(edge.subject?.id) && ['artifact','described_artifact','reconstructed_complex'].includes(edge.object?.type)) || (exhibitionIds.has(edge.object?.id) && ['artifact','described_artifact','reconstructed_complex'].includes(edge.subject?.type)));
+    if (!memberEdges.length) return {answer:'当前图谱虽有 ' + exhibitionIds.size + ' 条展览实体记录，但没有展览与器物之间的成员关系，无法据此列出展品。', citations:[], caveats:['没有展览成员关系记录不等于现实中没有展览或展品。'], retrieval:'no_evidence'};
+  }
+  if (/纹饰|母题|纹样/u.test(text) && /哪些|列出|实体|清单|登记|图谱/u.test(text)) {
+    const motifIds = new Set(nodes.filter(node => node.entity_type === 'motif').map(node => node.id));
+    const motifEdges = edges.filter(edge => edge.predicate === 'has_catalog_motif' || edge.object?.type === 'motif' || edge.subject?.type === 'motif');
+    if (!motifIds.size && !motifEdges.length) return {answer:'当前图谱没有登记纹饰母题实体或器物—母题关系，因此不能列出完整母题清单。', citations:[], caveats:['这表示当前结构化数据未收录，不表示三星堆文物没有纹饰母题。'], retrieval:'no_evidence'};
+  }
+  if (/未消歧|待消歧|未确定.*坑位|尚未消歧/u.test(text)) {
+    const unresolved = nodes.filter(node => node.entity_type === 'unresolved_context');
+    const unresolvedEdges = edges.filter(edge => edge.subject?.type === 'unresolved_context' || edge.object?.type === 'unresolved_context');
+    if (!unresolved.length && !unresolvedEdges.length) return {answer:'当前图谱没有 unresolved_context 实体或相关关系记录，无法列出待消歧项；这不代表考古资料中不存在尚待考证的问题。', citations:[], caveats:['当前数据缺少未消歧记录，不能据此声称所有实体均已消歧。'], retrieval:'no_evidence'};
+  }
+  if (/地层|层位/u.test(text) && /所有|全部|列出|清单/u.test(text)) {
+    const records = getStructuredQaRecords().filter(row => ['qa-k3-stratigraphy-and-fill','qa-k6-cuts-k7'].includes(row.id));
+    if (records.length) {
+      const answer = '当前能从结构化问答记录中列出的相关证据如下（不是全遗址的穷尽清单）：' + records.map((row,index) => (index+1) + '）' + row.answer).join(' ');
+      return {answer, citations:records.flatMap(structuredQaCitations), caveats:['关系图尚无通用坑位—地层谓词；以上仅覆盖已有报告证据。','涉及解释或相对先后判断时，以来源原文和限定语为准。'], retrieval:'structured_qa'};
+    }
+    return {answer:'当前关系图没有坑位—地层/层位谓词，现有资料不足以生成完整清单。', citations:[], caveats:['没有结构化关系记录不等于现实中不存在地层关系。'], retrieval:'no_evidence'};
+  }
+  if (/器物/u.test(text) && /精确年代|置信区间|制作年代/u.test(text)) {
+    return {answer:'当前图谱没有通用的器物制作年代和置信区间关系。坑位埋藏年代不能直接当作坑内每件器物的制作年代；请提供具体器物名称或档案编号，再按对应文献核对。', citations:[], caveats:['现有结构化年代记录主要描述坑位埋藏年代或研究推断，不是所有器物的精确制作年代。'], retrieval:'no_evidence'};
+  }
+  return null;
+}
+
+function ontologyNodeAliases(node) {
+  const aliases = new Set();
+  const label = String(node.label || '');
+  const withoutParenthetical = label.replace(/[（(][^）)]*[）)]/gu, '').trim();
+  for (const value of [label, withoutParenthetical]) if (value.length >= 2) aliases.add(value);
+  if (node.entity_type === 'report') {
+    const shortTitle = withoutParenthetical.replace(/^四川(?:省)?广汉市三星堆遗址祭祀区/u, '').replace(/^三星堆遗址祭祀区/u, '');
+    if (shortTitle.length >= 3) aliases.add(shortTitle);
+    const year = String(node.id || '').match(/(?:^|-)(19|20)\d{2}(?:-|$)/)?.[0]?.replace(/-/g, '');
+    if (year) aliases.add(year);
+    if (node.id === 'sxd-report-k3-k8-overview-2022') {
+      aliases.add('2022年祭祀区综述报告');
+      aliases.add('祭祀区综述报告');
+      aliases.add('K3至K8综述');
+    }
+  }
+  if (node.entity_type === 'event') {
+    const year = String(node.id || '').match(/(?:^|-)(19|20)\d{2}(?:-|$)/)?.[0]?.replace(/-/g, '');
+    if (year) aliases.add(year);
+  }
+  if (node.entity_type === 'site' && node.id === 'sanxingdui-site') aliases.add('三星堆遗址');
+  if (node.entity_type === 'context') {
+    const pit = String(node.id || '').match(/sanxingdui-k([1-8])/i)?.[1];
+    if (pit) {
+      const chinese = ['','一','二','三','四','五','六','七','八'][Number(pit)];
+      aliases.add(`K${pit}`);
+      aliases.add(`${pit}号坑`);
+      aliases.add(`${pit}号祭祀坑`);
+      aliases.add(`${chinese}号坑`);
+      aliases.add(`${chinese}号祭祀坑`);
+    }
+  }
+  if (node.entity_type === 'artifact' && node.id === 'book-2009-122') aliases.add('金杖');
+  return [...aliases].filter(value => value.length >= 2);
+}
+
+function findOntologySubjects(question, entityTypes) {
+  const normalized = normalizeOntologyText(question);
+  const candidates = [];
+  for (const node of getOntologyNodes()) {
+    if (!entityTypes.includes(node.entity_type)) continue;
+    const matchedAlias = ontologyNodeAliases(node).find(alias => normalized.includes(normalizeOntologyText(alias)));
+    if (matchedAlias) candidates.push({...node, matchedAlias});
+  }
+  if (!candidates.length) return [];
+  const longest = Math.max(...candidates.map(node => normalizeOntologyText(node.matchedAlias).length));
+  return candidates.filter(node => normalizeOntologyText(node.matchedAlias).length === longest);
+}
+
+function buildOntologyQuestionPlan(question) {
+  const text = String(question || '').normalize('NFKC');
+  if (/坐标|经纬度/u.test(text) && /坑|\bK[1-8]\b/iu.test(text)) {
+    return {kind:'abstain_coordinates'};
+  }
+  if (/祭祀观念|信仰|宗教观念|象征着什么|说明了怎样/u.test(text)) return null;
+  if (/下半部分|部件|组件|残件|还见于|另见|相关部件/u.test(text) && /坑|出土|见于/u.test(text)) {
+    return {kind:'facts',entityTypes:['artifact'],predicates:['found_in','has_component_found_in_context','has_related_component_from_context']};
+  }
+  if (/材质|材质标签|材料是什么|图录.*材料|工艺标签/u.test(text)) {
+    const predicates = ['has_material_or_technique_label'];
+    if (/出土|出自|哪个坑|哪一坑/u.test(text)) predicates.unshift('found_in');
+    return {kind:'facts',entityTypes:['artifact'],predicates};
+  }
+  if (/覆盖|涵盖|范围.*坑|涉及.*坑/u.test(text) && /报告|简报|综述|发现与发掘/u.test(text)) {
+    const eventQuestion = /事件|发现与发掘|哪一年/u.test(text);
+    return {kind:'facts',entityTypes:eventQuestion?['event']:['report','event'],predicates:['covers_context']};
+  }
+  if (/哪份|哪篇|哪个报告|哪份发掘简报|记录在哪.*(?:报告|简报)|记载在哪.*(?:报告|简报)/u.test(text)) {
+    return {kind:'facts',entityTypes:['artifact'],predicates:['documented_in']};
+  }
+  if (/哪些坑|哪几个坑|登记了.*坑|包含.*坑/u.test(text) && /遗址|关系图/u.test(text)) {
+    return {kind:'facts',entityTypes:['site'],predicates:['contains_context']};
+  }
+  if (/属于哪个遗址|位于哪个遗址|归属哪个遗址/u.test(text)) {
+    return {kind:'facts',entityTypes:['context'],predicates:['part_of']};
+  }
+  if (/关联.*遗址|遗址.*相关/u.test(text)) {
+    return {kind:'facts',entityTypes:['artifact'],predicates:['associated_with_site']};
+  }
+  if (/出土|出自|哪个坑|哪一坑|坑位/u.test(text)) {
+    return {kind:'facts',entityTypes:['artifact'],predicates:['found_in']};
+  }
+  const ambiguousArtifacts = findOntologySubjects(text, ['artifact']);
+  if (ambiguousArtifacts.length > 1) return {kind:'clarify_entity',entityTypes:['artifact']};
+  return null;
+}
+
+function contextNumberMention(question) {
+  const latin = String(question).match(/\bK\s*([1-8])\b/iu)?.[1];
+  if (latin) return latin;
+  const chinese = String(question).match(/([一二三四五六七八])号(?:祭祀)?坑/u)?.[1];
+  return chinese ? String(['','一','二','三','四','五','六','七','八'].indexOf(chinese)) : '';
+}
+
+function ontologyIdIri(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(value)) {
+    throw Object.assign(new Error('本体实体 ID 格式无效。'), {status:400});
+  }
+  return `<urn:sxd:entity:${encodeURIComponent(value)}>`;
+}
+
+async function executeOntologyQuery(sparql, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(fusekiQueryUrl, {
+      method:'POST',
+      headers:{'content-type':'application/sparql-query; charset=utf-8','accept':'application/sparql-results+json'},
+      body:sparql,
+      signal:controller.signal,
+    });
+    if (!response.ok) throw Object.assign(new Error(`Fuseki returned HTTP ${response.status}`), {upstreamStatus:response.status});
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function queryOntologySubjectFacts(subjects, predicates, objectId = '') {
+  const subjectIris = subjects.map(node => ontologyIdIri(node.id));
+  const predicateIris = predicates.map(predicate => ontologyPredicateIris[predicate]);
+  if (!subjectIris.length || predicateIris.some(iri => !iri)) return [];
+  const subjectValues = subjectIris.join(' ');
+  const predicateValues = predicateIris.map(iri => `<${iri}>`).join(' ');
+  const objectFilter = objectId ? `FILTER(?object = ${ontologyIdIri(objectId)})` : '';
+  const inverseContainsContext = predicates.length === 1 && predicates[0] === 'contains_context';
+  const relationPattern = inverseContainsContext
+    ? `?object <${ontologyPredicateIris.part_of}> ?subject .
+  BIND(<${ontologyPredicateIris.contains_context}> AS ?predicate)`
+    : `VALUES ?predicate { ${predicateValues} }
+  ?subject ?predicate ?object .`;
+  const assertionPattern = inverseContainsContext
+    ? `?claim a sxdClass:Assertion ; sxdProp:AssertionSubject ?object ; sxdProp:AssertionObject ?subject ;
+         sxdProp:AssertionPredicate ?predicateIri ; sxdProp:AssertionBasis ?basis ;
+         sxdProp:RecordStatus ?status ; sxdProp:ReviewBasis ?reviewBasis ;
+         sxdProp:PrimarySourcePageRechecked ?rechecked ; sxdProp:HasEvidence ?evidence .
+  FILTER(STR(?predicateIri) = "${ontologyPredicateIris.part_of}")`
+    : `?claim a sxdClass:Assertion ; sxdProp:AssertionSubject ?subject ; sxdProp:AssertionObject ?object ;
+         sxdProp:AssertionPredicate ?predicateIri ; sxdProp:AssertionBasis ?basis ;
+         sxdProp:RecordStatus ?status ; sxdProp:ReviewBasis ?reviewBasis ;
+         sxdProp:PrimarySourcePageRechecked ?rechecked ; sxdProp:HasEvidence ?evidence .
+  FILTER(STR(?predicate) = STR(?predicateIri))`;
+  const query = `${ontologySparqlPrefixes}
+SELECT DISTINCT ?claim ?subject ?subjectLabel ?predicate ?object ?objectLabel ?basis ?status ?reviewBasis ?rechecked ?sourceId ?sourceTitle ?url ?locator ?qualifierName ?qualifierValue WHERE {
+  VALUES ?subject { ${subjectValues} }
+  ${relationPattern}
+  ?subject rdfs:label ?subjectLabel .
+  ?object rdfs:label ?objectLabel .
+  ${objectFilter}
+  ${assertionPattern}
+  ?evidence sxdProp:SourceId ?sourceId ; sxdProp:SourceUrl ?url ; sxdProp:SourceLocator ?locator .
+  OPTIONAL { ?evidence sxdProp:SourceTitle ?sourceTitle }
+  OPTIONAL { ?claim sxdProp:HasQualifier ?qualifier . ?qualifier sxdProp:QualifierName ?qualifierName ; sxdProp:QualifierValue ?qualifierValue }
+}
+ORDER BY ?subjectLabel ?predicate ?objectLabel
+LIMIT 400`;
+  const payload = await executeOntologyQuery(query);
+  const facts = new Map();
+  for (const row of payload.results?.bindings || []) {
+    const claimIri = row.claim?.value || '';
+    let fact = facts.get(claimIri);
+    if (!fact) {
+      fact = {
+        claimIri,
+        subjectIri:row.subject?.value || '', subjectId:(row.subject?.value || '').replace('urn:sxd:entity:',''),
+        subjectLabel:row.subjectLabel?.value || '', predicateIri:row.predicate?.value || '',
+        objectIri:row.object?.value || '', objectId:(row.object?.value || '').replace('urn:sxd:entity:',''),
+        objectLabel:row.objectLabel?.value || '', basis:row.basis?.value || '', status:row.status?.value || '',
+        reviewBasis:row.reviewBasis?.value || '', rechecked:row.rechecked?.value === 'true',
+        qualifiers:{}, sources:new Map(),
+      };
+      facts.set(claimIri, fact);
+    }
+    if (row.qualifierName?.value) fact.qualifiers[row.qualifierName.value] = row.qualifierValue?.value || '';
+    const sourceId = row.sourceId?.value || '';
+    if (sourceId) fact.sources.set(sourceId, {
+      id:sourceId, title:row.sourceTitle?.value || '三星堆资料记录', url:row.url?.value || '',
+      locator:row.locator?.value || '', status:fact.status, reviewBasis:fact.reviewBasis,
+      primarySourcePageRechecked:fact.rechecked,
+      snippet:`图谱关系：${fact.subjectLabel} — ${fact.predicateIri.split(':').pop()} → ${fact.objectLabel}`,
+      note:fact.reviewBasis === 'user_requested_assume_review_complete' && !fact.rechecked
+        ? '关系状态为 verified，但采用用户指定的默认复核依据；原始来源页面尚未重新核对。'
+        : '',
+    });
+  }
+  return [...facts.values()].map(fact => ({...fact,sources:[...fact.sources.values()]}));
+}
+
+function ontologyFactSignature(facts) {
+  return JSON.stringify(facts.map(fact => [fact.predicateIri,fact.objectId,Object.entries(fact.qualifiers).sort()]).sort((a,b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
+}
+
+function formatOntologyFacts(plan, facts) {
+  const byPredicate = new Map();
+  for (const fact of facts) {
+    const key = Object.keys(ontologyPredicateIris).find(name => ontologyPredicateIris[name] === fact.predicateIri);
+    if (!key) continue;
+    if (!byPredicate.has(key)) byPredicate.set(key, []);
+    byPredicate.get(key).push(fact);
+  }
+  const sentences = [];
+  const subject = facts[0]?.subjectLabel || plan.subjects[0]?.label || '该实体';
+  for (const [predicate, rows] of byPredicate) {
+    const labels = [...new Set(rows.map(row => row.objectLabel).filter(Boolean))];
+    if (predicate === 'found_in') sentences.push(`“${subject}”的出土坑位记录为：${labels.map(label => `“${label}”`).join('、')}。`);
+    else if (predicate === 'has_material_or_technique_label') sentences.push(`图录保留的材质或工艺标签为：${labels.map(label => `“${label}”`).join('、')}。`);
+    else if (predicate === 'associated_with_site') sentences.push(`图录记录将“${subject}”与${labels.map(label => `“${label}”`).join('、')}相关联；这不等于确定了具体出土坑位。`);
+    else if (predicate === 'part_of') sentences.push(`图谱记录该考古单位属于${labels.map(label => `“${label}”`).join('、')}。`);
+    else if (predicate === 'contains_context') sentences.push(`根据坑位“属于遗址”的关系反向归并，当前图谱登记的坑位包括：${labels.map(label => `“${label}”`).join('、')}。这表示图谱当前登记范围，不代表遗址仅由这些坑位构成。`);
+    else if (predicate === 'covers_context') sentences.push(`该记录覆盖的坑位为：${labels.map(label => `“${label}”`).join('、')}。覆盖范围不表示每个坑位都有独立专项报告。`);
+    else if (predicate === 'documented_in') sentences.push(`“${subject}”记载于：${labels.map(label => `“${label}”`).join('、')}。`);
+    else if (predicate === 'has_component_found_in_context') {
+      const components = rows.map(row => `${row.qualifiers.component_label || '所述部件'}见于“${row.objectLabel}”`).filter(Boolean);
+      sentences.push(`${components.join('；')}。这是部件关系，不表示整件器物出自该坑位。`);
+    } else if (predicate === 'has_related_component_from_context') {
+      const components = rows.map(row => `${row.qualifiers.component_label || '相关部件'}另见“${row.objectLabel}”`).filter(Boolean);
+      sentences.push(`${components.join('；')}。这不表示完整器物均出自这些坑位。`);
+    }
+  }
+  if (sentences.length && plan.subjects.length > 1) sentences.unshift(`检索到多个同名条目，相关关系结果一致。`);
+  return sentences.join(' ');
+}
+
+function writeOntologyAnswer(res, result) {
+  res.writeHead(200, {
+    'content-type':'text/event-stream; charset=utf-8','cache-control':'no-cache, no-transform',
+    'connection':'keep-alive','x-accel-buffering':'no','x-content-type-options':'nosniff',
+  });
+  res.flushHeaders?.();
+  const statusMessage = result.retrieval === 'structured_qa'
+    ? '正在匹配结构化问答与来源…'
+    : result.retrieval === 'no_evidence'
+      ? '正在核对现有数据覆盖范围…'
+      : '正在查询结构化关系与来源…';
+  writeSse(res, 'status', {stage:'ontology', message:statusMessage});
+  writeSse(res, 'token', {type:'token',text:result.answer});
+  if (result.citations.length || result.caveats.length) writeSse(res, 'sources', {citations:result.citations,caveats:result.caveats});
+  writeSse(res, 'done', {type:'done',retrieval:result.retrieval || 'ontology'});
+  res.end();
+}
+
+async function answerOntologyQuestion(plan) {
+  if (plan.kind === 'abstain_coordinates') {
+    return {answer:'当前关系图没有可用于回答坑位精确经纬度的已核实记录。不能把遗址范围坐标当作具体坑位坐标。',citations:[],caveats:['本体图谱未收录可核实的坑位精确坐标。'],retrieval:'no_evidence'};
+  }
+  if (plan.kind === 'clarify_entity') {
+    const candidates = findOntologySubjects(plan.question, plan.entityTypes || ['artifact']);
+    const labels = candidates.map(subject => subject.label + '（档案 ' + subject.id + '）');
+    return {answer:'我找到多个同名条目：' + labels.join('；') + '。请补充档案编号、图录编号或出土坑位，我再查对应记录。',citations:[],caveats:['实体名称存在歧义，本次未任选一个条目回答。'],retrieval:'ontology_clarification'};
+  }
+  plan.subjects = findOntologySubjects(plan.question, plan.entityTypes);
+  if (!plan.subjects.length) return null;
+  const targetContext = plan.predicates.includes('found_in')
+    ? plan.subjects.find(subject => subject.entity_type === 'artifact') && contextNumberMention(plan.question)
+    : null;
+  const targetObjectId = targetContext ? `sanxingdui-k${targetContext}` : '';
+  const facts = await queryOntologySubjectFacts(plan.subjects, plan.predicates, targetObjectId);
+  if (plan.subjects.length > 1 && facts.length) {
+    const signatures = new Set(plan.subjects.map(subject => ontologyFactSignature(facts.filter(fact => fact.subjectId === subject.id))));
+    if (signatures.size > 1) {
+      const candidates = plan.subjects.map(subject => `${subject.label}（档案 ${subject.id}）`);
+      return {answer:`我找到多个同名条目：${candidates.join('；')}。请告诉我档案编号，或补充坑位、图录编号等信息，我再查对应记录。`,citations:[],caveats:['实体名称存在歧义，本次未合并或任选记录。'],retrieval:'ontology_clarification'};
+    }
+  }
+  const citations = [...new Map(facts.flatMap(fact => fact.sources).map(source => [`${source.id}|${source.locator}`,source])).values()].slice(0,6);
+  const userAssumed = facts.some(fact => fact.reviewBasis === 'user_requested_assume_review_complete' && !fact.rechecked);
+  const caveats = [];
+  if (userAssumed) caveats.push('关系状态按用户要求默认复核；原始来源页面尚未重新核对。');
+  if (/来源核验状态|复核状态|原始报告页面独立复核/u.test(plan.question || '')) caveats.push('来源页面核验状态以证据卡片中的 primarySourcePageRechecked 字段为准。');
+  if (/独立交叉印证|独立印证|相互印证/u.test(plan.question || '')) caveats.push('图谱记录来源编号，但没有审核来源之间是否独立或相互印证。');
+  if (plan.predicates.includes('covers_context')) caveats.push('报告或事件的坑位覆盖关系不表示对该坑位资料的完整覆盖。');
+  if (plan.predicates.some(predicate => predicate.includes('component'))) caveats.push('部件出土关系不应推成整件器物的出土关系。');
+  if (!facts.length) {
+    const objectLabel = targetObjectId ? `“K${targetContext}”` : '该目标';
+    const answer = targetObjectId
+      ? `当前关系图没有找到“${plan.subjects[0].label}”与${objectLabel}之间的这条关系记录。这表示现有图谱未支持该关系，不能据此断定关系为假。`
+      : `当前关系图没有找到“${plan.subjects[0].label}”对应的关系记录，现有资料不足以确认。`;
+    caveats.push('图谱中没有关系记录不等于该关系在现实中不存在。');
+    return {answer,citations:[],caveats,retrieval:'no_evidence'};
+  }
+  return {answer:formatOntologyFacts(plan,facts),citations,caveats,retrieval:'ontology'};
+}
+
+async function ontologyStatus(_req, res) {
+  try {
+    const result = await executeOntologyQuery(`${ontologySparqlPrefixes} ASK { ?s ?p ?o }`, 2500);
+    return json(res, 200, {configured:true, ready:Boolean(result.boolean)});
+  } catch {
+    return json(res, 200, {configured:true, ready:false});
+  }
+}
+
+async function queryOntology(req, res) {
+  if (!rateLimitByAddress(req, ontologyQueryLimits, 30)) return json(res, 429, {error:'本体检索请求过于频繁，请稍后再试。'});
+  let input;
+  try { input = await readBody(req, 8 * 1024); }
+  catch (error) { return json(res, error.status || 400, {error:error.message || '本体检索请求无法读取。'}); }
+
+  let sparql;
+  try {
+    if (input?.operation === 'search') {
+      const text = typeof input.query === 'string' ? input.query.trim() : '';
+      if (!text || text.length > 100) return json(res, 400, {error:'检索词长度需为 1 至 100 个字符。'});
+      const escaped = JSON.stringify(text);
+      const requestedType = input.entityType || 'any';
+      const typeMap = {
+        artifact:'sxdClass:Artifact', site:'sxdClass:Site', context:'sxdClass:ArchaeologicalContext',
+        event:'sxdClass:ArchaeologicalEvent', report:'sxdClass:Report', motif:'sxdClass:Motif',
+        material_or_technique:'sxdClass:MaterialOrTechnique',
+      };
+      const values = requestedType === 'any' ? Object.values(typeMap) : [typeMap[requestedType]];
+      if (!values[0]) return json(res, 400, {error:'不支持该本体实体类型。'});
+      sparql = `${ontologySparqlPrefixes}
+SELECT DISTINCT ?entity ?label ?type WHERE {
+  ?entity a ?type ; rdfs:label ?label .
+  VALUES ?type { ${values.join(' ')} }
+  FILTER(CONTAINS(LCASE(STR(?label)), LCASE(${escaped})))
+}
+ORDER BY ?label
+LIMIT 30`;
+    } else if (input?.operation === 'context_artifacts') {
+      const context = ontologyIdIri(input.contextId);
+      sparql = `${ontologySparqlPrefixes}
+SELECT DISTINCT ?artifact ?label ?predicate ?status ?basis ?sourceId ?sourceTitle ?url ?locator WHERE {
+  VALUES ?predicate { sxdProp:FoundIn sxdProp:HasComponentFoundInContext sxdProp:HasRelatedComponentFromContext }
+  ?artifact a sxdClass:Artifact ; rdfs:label ?label ; ?predicate ${context} .
+  ?claim a sxdClass:Assertion ; sxdProp:AssertionSubject ?artifact ; sxdProp:AssertionObject ${context} ;
+         sxdProp:AssertionPredicate ?predicateIri ; sxdProp:RecordStatus ?status ;
+         sxdProp:AssertionBasis ?basis ; sxdProp:HasEvidence ?evidence .
+  FILTER(STR(?predicate) = STR(?predicateIri))
+  ?evidence sxdProp:SourceId ?sourceId ; sxdProp:SourceUrl ?url ; sxdProp:SourceLocator ?locator .
+  OPTIONAL { ?evidence sxdProp:SourceTitle ?sourceTitle }
+}
+ORDER BY ?label
+LIMIT 200`;
+    } else if (input?.operation === 'entity_facts') {
+      const entity = ontologyIdIri(input.entityId);
+      sparql = `${ontologySparqlPrefixes}
+SELECT DISTINCT ?direction ?relatedEntity ?relatedLabel ?predicate ?status ?basis ?sourceId ?sourceTitle ?url ?locator WHERE {
+  {
+    ?claim a sxdClass:Assertion ; sxdProp:AssertionSubject ${entity} ; sxdProp:AssertionObject ?relatedEntity ;
+           sxdProp:AssertionPredicate ?predicateIri ; sxdProp:RecordStatus ?status ;
+           sxdProp:AssertionBasis ?basis ; sxdProp:HasEvidence ?evidence .
+    BIND("outgoing" AS ?direction)
+  } UNION {
+    ?claim a sxdClass:Assertion ; sxdProp:AssertionObject ${entity} ; sxdProp:AssertionSubject ?relatedEntity ;
+           sxdProp:AssertionPredicate ?predicateIri ; sxdProp:RecordStatus ?status ;
+           sxdProp:AssertionBasis ?basis ; sxdProp:HasEvidence ?evidence .
+    BIND("incoming" AS ?direction)
+  }
+  BIND(IRI(STR(?predicateIri)) AS ?predicate)
+  ?relatedEntity rdfs:label ?relatedLabel .
+  ?evidence sxdProp:SourceId ?sourceId ; sxdProp:SourceUrl ?url ; sxdProp:SourceLocator ?locator .
+  OPTIONAL { ?evidence sxdProp:SourceTitle ?sourceTitle }
+}
+ORDER BY ?direction ?relatedLabel
+LIMIT 200`;
+    } else {
+      return json(res, 400, {error:'不支持的本体检索操作。'});
+    }
+  } catch (error) {
+    return json(res, error.status || 400, {error:error.message || '本体检索请求无效。'});
+  }
+
+  try {
+    const result = await executeOntologyQuery(sparql);
+    return json(res, 200, {results:result.results?.bindings || []});
+  } catch (error) {
+    const status = error.name === 'AbortError' ? 504 : 503;
+    return json(res, status, {error:status === 504 ? '本体查询超时，请稍后重试。' : 'Fuseki 本体服务暂不可用，请确认服务已启动并完成数据导入。'});
+  }
+}
+
 const guideDestinations = {
   home:{label:'首页', description:'回到网站首页'},
   artifacts:{label:'文物百科', description:'浏览和筛选全部文物档案'},
@@ -850,12 +1350,7 @@ const guideDestinations = {
   learning_framework:{label:'研学：年代、文化与古城', description:'进入年代、考古学文化和古城主题'},
   learning_pits:{label:'研学：器物坑与雕像', description:'进入器物坑与雕像主题'},
   learning_connections:{label:'研学：工艺、金沙与蜀', description:'进入工艺比较和文化联系主题'},
-  exhibition:{label:'数字展厅', description:'回到首页的数字展厅区域'},
-  ai_foyer:{label:'AI 艺术展序厅', description:'进入文明将醒序厅'},
-  ai_eye:{label:'AI 艺术展：以目观天', description:'进入以目观天空间'},
-  ai_tree:{label:'AI 艺术展：神树探索厅', description:'进入神树探索空间'},
-  ai_echo:{label:'AI 艺术展：人神之间', description:'进入人神之间空间'},
-  ai_finale:{label:'AI 艺术展：文明回声', description:'进入展览尾厅'},
+  exhibition:{label:'数字体验馆', description:'回到首页的数字体验馆区域'},
   no_match:{label:'暂不跳转', description:'用户目标不属于本站页面或无法判断'}
 };
 
@@ -945,96 +1440,6 @@ async function navigateGuide(req, res) {
   }
 }
 
-const cozeSpaceInputs = {
-  space2_image:['celestial_subject','composition','detail'],
-  space3_quiz:['topic','focus','difficulty','question_index','used_questions'],
-  space4_echo:['artifact_id','artifact_name','theme_id','theme_label']
-};
-
-async function runCozeWorkflow(req, res) {
-  if (!process.env.COZE_API_TOKEN || !process.env.COZE_WORKFLOW_ID) {
-    return json(res, 503, {error:'Coze 工作流尚未配置。请在启动 Node 服务前设置 COZE_API_TOKEN 和 COZE_WORKFLOW_ID。'});
-  }
-  if (!rateLimitByAddress(req, cozeWorkflowLimits, 12)) return json(res, 429, {error:'工作流请求过于频繁，请稍后再试。'});
-
-  let input;
-  try { input = await readBody(req); }
-  catch (error) { return json(res, error.status || 400, {error:error.message}); }
-
-  const spaceId = typeof input.space_id === 'string' ? input.space_id : '';
-  const fields = cozeSpaceInputs[spaceId];
-  if (!fields) return json(res, 400, {error:'space_id 无效。'});
-  const parameters = {
-    space_id:spaceId,
-    celestial_subject:'星点',
-    composition:'横向 16:9 的当代天象艺术图，主题清晰、画面结构完整。',
-    detail:'只呈现天象相关的当代艺术想象；不生成文物、人像、文字或水印。',
-    topic:'三星堆青铜神树',
-    focus:'神树形制、考古资料与研究观点',
-    difficulty:'中等',
-    question_index:1,
-    used_questions:'',
-    artifact_id:'book-2009-005',
-    artifact_name:'青铜神树',
-    theme_id:'none',
-    theme_label:'暂不选择特定人生主题'
-  };
-  for (const field of fields) {
-    const value = input[field];
-    if (value === undefined || value === null) continue;
-    if (typeof value !== 'string' && typeof value !== 'number') return json(res, 400, {error:`参数 ${field} 必须是文本或数字。`});
-    const normalized = String(value).trim();
-    if (normalized.length > 4000) return json(res, 400, {error:`参数 ${field} 超过 4000 字符限制。`});
-    parameters[field] = normalized;
-  }
-  const requiredBySpace = {
-    space2_image:['celestial_subject','composition','detail'],
-    space3_quiz:['topic','focus','difficulty','question_index'],
-    space4_echo:['artifact_id','artifact_name','theme_id','theme_label']
-  }[spaceId];
-  const missing = requiredBySpace.find(field => !parameters[field]);
-  if (missing) return json(res, 400, {error:`缺少当前空间所需参数：${missing}`});
-  if (spaceId === 'space3_quiz') {
-    const questionIndex = Number(parameters.question_index);
-    if (!Number.isInteger(questionIndex) || questionIndex < 1 || questionIndex > 5) return json(res, 400, {error:'question_index 必须是 1 到 5 的整数。'});
-    parameters.question_index = questionIndex;
-  }
-
-  const controller = new AbortController();
-  const cozeStartedAt = Date.now();
-  let timedOut = false;
-  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 85000);
-  res.on('close', () => { if (!res.writableEnded) controller.abort(); });
-  try {
-    const upstream = await fetch('https://api.coze.cn/v1/workflow/run', {
-      method:'POST',
-      headers:{'content-type':'application/json','authorization':`Bearer ${process.env.COZE_API_TOKEN}`},
-      body:JSON.stringify({workflow_id:process.env.COZE_WORKFLOW_ID,parameters}),
-      signal:controller.signal
-    });
-    const payload = await upstream.json().catch(() => ({}));
-    if (!upstream.ok || (payload && typeof payload.code === 'number' && payload.code !== 0)) {
-      const detail = String(payload?.msg || payload?.message || '').replace(/\s+/g,' ').trim().slice(0,240);
-      console.error(`Coze workflow API failed: branch=${spaceId}, elapsed_ms=${Date.now()-cozeStartedAt}, HTTP ${upstream.status}, code ${payload?.code ?? 'n/a'}`);
-      return json(res, 502, {error:detail ? `Coze 工作流调用失败：${detail}` : `Coze 工作流调用失败（HTTP ${upstream.status}）。`});
-    }
-    console.info(`Coze workflow completed: branch=${spaceId}, elapsed_ms=${Date.now()-cozeStartedAt}, debug_url=${payload?.debug_url || 'unavailable'}`);
-    let outputs = payload?.data;
-    if (typeof outputs === 'string') {
-      try { outputs = JSON.parse(outputs); }
-      catch { outputs = {output:outputs}; }
-    }
-    if (!outputs || typeof outputs !== 'object' || Array.isArray(outputs)) outputs = {output:outputs ?? ''};
-    return json(res, 200, {outputs,usage:payload?.usage || null});
-  } catch (error) {
-    if (res.destroyed) return;
-    console.error(`Coze workflow request failed: branch=${spaceId}, elapsed_ms=${Date.now()-cozeStartedAt}, reason=${error.name || 'Error'}`);
-    return json(res, timedOut ? 504 : 502, {error:timedOut ? 'Coze 工作流响应超时，请稍后重试。' : '无法连接 Coze 工作流服务，请检查网络和令牌权限。'});
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 function serveStatic(req, res, pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); }
@@ -1065,6 +1470,9 @@ function serveStatic(req, res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+  if (await handleExperience(req, res, url, currentSessionUser, serveStatic)) return;
+  if (url.searchParams.get('page') === 'ai-exhibition') { res.writeHead(302, {location:'/#exhibition'}); return res.end(); }
   if (req.method === 'GET' && url.pathname === '/api/auth/status') return authStatus(req, res);
   if (req.method === 'GET' && url.pathname === '/api/auth/me') return authMe(req, res);
   if (req.method === 'POST' && url.pathname === '/api/auth/login') return authLogin(req, res);
@@ -1079,21 +1487,20 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/guide/status') {
     let status = {knowledgeReady:false,indexedChunks:0,retrievalVersion:'langchain-pdf-bm25-v1'};
     try { status = (await loadPdfRagModule()).getPdfRagStatus(); } catch {}
+    let ontologyReady = false;
+    try { ontologyReady = Boolean((await executeOntologyQuery(`${ontologySparqlPrefixes} ASK { ?s ?p ?o }`, 2500)).boolean); } catch {}
     return json(res, 200, {
       ...status,
+      ontologyReady,
       configured:Boolean(process.env.DEEPSEEK_API_KEY || (process.env.ZHIPU_API_KEY && textModel)),
       modelLabel:process.env.DEEPSEEK_MODEL || (process.env.DEEPSEEK_API_KEY ? 'deepseek-flash' : textModel || null),
       embeddingWarmup:embeddingWarmupState,
     });
   }
+  if (req.method === 'GET' && url.pathname === '/api/ontology/status') return ontologyStatus(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/ontology/query') return queryOntology(req, res);
   if (req.method === 'POST' && url.pathname === '/api/guide/query') return queryGuide(req, res);
   if (req.method === 'POST' && url.pathname === '/api/learning/assistant') return queryLearningAssistant(req, res);
-  if (req.method === 'GET' && url.pathname === '/api/coze/status') {
-    return json(res, 200, {configured:Boolean(process.env.COZE_API_TOKEN && process.env.COZE_WORKFLOW_ID)});
-  }
-  if (req.method === 'POST' && url.pathname === '/api/coze/image-proxy') return createCozeImagePreview(req, res);
-  if (req.method === 'GET' && url.pathname.startsWith('/api/coze/images/')) return serveCozeImagePreview(req, res, url);
-  if (req.method === 'POST' && url.pathname === '/api/coze/workflow') return runCozeWorkflow(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, {error:'此请求方法不受支持。'});
   serveStatic(req, res, url.pathname);
 });

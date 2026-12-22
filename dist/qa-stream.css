@@ -9,6 +9,8 @@
 .qa-source-locator{margin:0 0 9px!important;color:#a69f8f;font-size:9px;line-height:1.6}
 .qa-source-excerpt{max-height:170px;overflow:auto;margin:0!important;padding:9px 11px;border-left:1px solid #726044;background:#111511;color:#c5c5b8;font-size:10px;line-height:1.85;white-space:pre-wrap!important}
 .qa-source-note{margin:8px 0 0!important;color:#c1a16c;font-size:8px;line-height:1.6;white-space:normal!important}
+.qa-source-link{display:inline-block;margin-top:8px;color:#d4bb87;font-size:9px;text-decoration:underline;text-underline-offset:3px}
+.qa-source-link[hidden]{display:none}
 .qa-source-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:9px}
 .qa-source-step{display:grid;width:27px;height:25px;place-items:center;border:1px solid #42473d;background:#1a201b;color:#d4c9ad;font-size:13px;cursor:pointer}
 .qa-source-step:hover:not(:disabled){border-color:#a9854b;color:#f0e8d7}

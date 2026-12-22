@@ -88,7 +88,6 @@ const records = {
 };
 
 let artifactList = Object.values(records);
-const galleryItems = ['figure','tree','mask'].map(key => ({ key, ...records[key] }));
 const detailMeta = record => [
   ['类别', record.category], ['年代', record.period], ['材质', record.material],
   ['出土信息', record.excavation], ['发现时间', record.discovery],
@@ -104,7 +103,6 @@ let artifactIndexViewMode = 'grid';
 let artifactVisibleLimit = 48;
 let artifactResultKey = '';
 let artifactIndexItems = Object.values(records).map(toIndexRecord);
-let galleryIndex = 0;
 let activeFilter = 'all';
 let homeVisibleLimit = 12;
 let archaeologyTimelinePromise = null;
@@ -1588,80 +1586,9 @@ $('#stories-retry').addEventListener('click', () => {
   initializeStories();
 });
 
-function updateAiFoyerControls() {
-  const video = $('#ai-foyer-video');
-  if (!video) return;
-  const playing = !video.paused && !video.ended;
-  const playButton = $('#ai-foyer-play');
-  playButton.textContent = playing ? '暂停' : '播放';
-  playButton.setAttribute('aria-label', playing ? '暂停序厅影像' : '播放序厅影像');
-  $('#ai-foyer-mute').textContent = video.muted ? '静音' : '开声';
-  $('#ai-foyer-mute').setAttribute('aria-label', video.muted ? '开启序厅影像声音' : '静音序厅影像');
-  $('#ai-foyer-mute').setAttribute('aria-pressed', String(video.muted));
-}
-
-function setAiFoyerPlaybackStatus(message = '') {
-  $('#ai-foyer-live-status').textContent = message;
-}
-
-function activateAiFoyer() {
-  const video = $('#ai-foyer-video');
-  if (!video) return;
-  video.loop = true;
-  updateAiFoyerControls();
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    video.autoplay = false;
-    video.pause();
-    setAiFoyerPlaybackStatus('已启用减少动态效果，序厅以静态封面呈现。');
-    return;
-  }
-  const source = video.querySelector('source[data-src]');
-  if (source && !source.hasAttribute('src')) {
-    source.src = source.dataset.src;
-    video.preload = 'auto';
-    video.load();
-  }
-  video.autoplay = true;
-  video.muted = true;
-  const startPlayback = () => {
-    if (!document.body.classList.contains('ai-foyer-mode')) return;
-    const playback = video.play();
-    if (playback && typeof playback.then === 'function') playback.then(updateAiFoyerControls).catch(() => setAiFoyerPlaybackStatus('浏览器未允许自动播放，当前显示静态封面。'));
-  };
-  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) startPlayback();
-  else video.addEventListener('canplay', startPlayback, {once:true});
-}
-
-function pauseAiFoyer() {
-  const video = $('#ai-foyer-video');
-  if (video && !video.paused) video.pause();
-}
-
-function resumeAiFoyer() {
-  const video = $('#ai-foyer-video');
-  if (!video || !document.body.classList.contains('ai-foyer-mode') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  video.loop = true;
-  const playback = video.play();
-  if (playback && typeof playback.catch === 'function') playback.catch(() => setAiFoyerPlaybackStatus('浏览器未允许自动续播，当前显示静态封面。'));
-}
-
-function navigateToAiExhibition() {
-  const returnUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  history.pushState({page:'ai-exhibition', room:'foyer', aiExhibitionReturn:returnUrl}, '', `${window.location.pathname}?page=ai-exhibition&room=foyer`);
-  renderCurrentRoute();
-  window.scrollTo({top:0, behavior:'auto'});
-}
-
-function navigateToAiRoom(room) {
-  const allowedRooms = new Set(['foyer', 'eye', 'tree', 'echo', 'finale']);
-  if (!allowedRooms.has(room)) return;
-  history.pushState({page:'ai-exhibition', room}, '', `${window.location.pathname}?page=ai-exhibition&room=${encodeURIComponent(room)}`);
-  renderCurrentRoute();
-  window.scrollTo({top:0, behavior:'auto'});
-}
-
 function renderCurrentRoute() {
   let params = new URLSearchParams(window.location.search);
+  if (params.get('page') === 'ai-exhibition') { history.replaceState({}, '', '/#exhibition'); params = new URLSearchParams(); }
   if (!authReady) {
     $('#home-view').hidden = true;
     $('#login-view').hidden = false;
@@ -1689,13 +1616,6 @@ function renderCurrentRoute() {
   const isAccount = slug === null && params.get('page') === 'account';
   const isAccountRecords = slug === null && params.get('page') === 'account-records';
   const isAccountPage = isAccount || isAccountRecords;
-  const aiRoom = params.get('room') || 'foyer';
-  const isAiExhibition = slug === null && params.get('page') === 'ai-exhibition' && ['foyer','eye','tree','echo','finale'].includes(aiRoom);
-  const isAiFoyer = isAiExhibition && aiRoom === 'foyer';
-  const isAiEye = isAiExhibition && aiRoom === 'eye';
-  const isAiTree = isAiExhibition && aiRoom === 'tree';
-  const isAiEcho = isAiExhibition && aiRoom === 'echo';
-  const isAiFinale = isAiExhibition && aiRoom === 'finale';
   const detailView = $('#artifact-detail-view');
   const indexView = $('#artifact-index-view');
   const timelineView = $('#timeline-view');
@@ -1706,11 +1626,6 @@ function renderCurrentRoute() {
   const learningFrameworkView = $('#learning-framework-view');
   const learningPitsView = $('#learning-pits-view');
   const learningConnectionsView = $('#learning-connections-view');
-  const aiExhibitionView = $('#ai-exhibition-view');
-  const aiEyeView = $('#ai-eye-room');
-  const aiTreeView = $('#ai-tree-room');
-  const aiEchoView = $('#ai-echo-room');
-  const aiFinaleView = $('#ai-finale-room');
   const qaView = $('#qa-view');
   const loginView = $('#login-view');
   const accountView = $('#account-view');
@@ -1722,14 +1637,9 @@ function renderCurrentRoute() {
   const wasLearningFramework = document.body.classList.contains('learning-framework-mode');
   const wasLearningPits = document.body.classList.contains('learning-pits-mode');
   const wasLearningConnections = document.body.classList.contains('learning-connections-mode');
-  const wasAiFoyer = document.body.classList.contains('ai-foyer-mode');
-  const wasAiEye = document.body.classList.contains('ai-eye-room-mode');
-  const wasAiTree = document.body.classList.contains('ai-tree-room-mode');
-  const wasAiEcho = document.body.classList.contains('ai-echo-room-mode');
-  const wasAiFinale = document.body.classList.contains('ai-finale-room-mode');
   const wasAccount = document.body.classList.contains('account-profile-page-mode');
   const wasAccountRecords = document.body.classList.contains('account-records-page-mode');
-  homeView.hidden = isDetail || isList || isTimeline || isStories || isGraph || isFieldwork || isLearningOrigins || isLearningFramework || isLearningPits || isLearningConnections || isAiExhibition || isQa || isLogin || isAccountPage;
+  homeView.hidden = isDetail || isList || isTimeline || isStories || isGraph || isFieldwork || isLearningOrigins || isLearningFramework || isLearningPits || isLearningConnections || isQa || isLogin || isAccountPage;
   qaView.hidden = !isQa;
   loginView.hidden = !isLogin;
   accountView.hidden = !isAccount;
@@ -1749,11 +1659,6 @@ function renderCurrentRoute() {
   learningFrameworkView.hidden = !isLearningFramework;
   learningPitsView.hidden = !isLearningPits;
   learningConnectionsView.hidden = !isLearningConnections;
-  aiExhibitionView.hidden = !isAiFoyer;
-  aiEyeView.hidden = !isAiEye;
-  aiTreeView.hidden = !isAiTree;
-  aiEchoView.hidden = !isAiEcho;
-  aiFinaleView.hidden = !isAiFinale;
   detailView.hidden = !isDetail;
   document.body.classList.toggle('detail-mode', isDetail);
   document.body.classList.toggle('artifact-index-mode', isList);
@@ -1765,29 +1670,7 @@ function renderCurrentRoute() {
   document.body.classList.toggle('learning-framework-mode', isLearningFramework);
   document.body.classList.toggle('learning-pits-mode', isLearningPits);
   document.body.classList.toggle('learning-connections-mode', isLearningConnections);
-  document.body.classList.toggle('ai-exhibition-mode', isAiExhibition);
-  document.body.classList.toggle('ai-foyer-mode', isAiFoyer);
-  document.body.classList.toggle('ai-eye-room-mode', isAiEye);
-  document.body.classList.toggle('ai-tree-room-mode', isAiTree);
-  document.body.classList.toggle('ai-echo-room-mode', isAiEcho);
-  document.body.classList.toggle('ai-finale-room-mode', isAiFinale);
   document.body.classList.toggle('qa-mode', isQa);
-  if (isAiFoyer && !wasAiFoyer) {
-    const enterButton = $('#ai-foyer-enter');
-    enterButton.disabled = false;
-    enterButton.innerHTML = '<span>进入以目观天</span><i aria-hidden="true">↗</i>';
-    $('#ai-foyer-live-status').textContent = '';
-    activateAiFoyer();
-  }
-  if (!isAiFoyer && wasAiFoyer) pauseAiFoyer();
-  if (isAiEye && !wasAiEye) window.dispatchEvent(new Event('ai-eye-room:activate'));
-  if (!isAiEye && wasAiEye) window.dispatchEvent(new Event('ai-eye-room:deactivate'));
-  if (isAiTree && !wasAiTree) window.dispatchEvent(new Event('ai-tree-room:activate'));
-  if (!isAiTree && wasAiTree) window.dispatchEvent(new Event('ai-tree-room:deactivate'));
-  if (isAiEcho && !wasAiEcho) window.dispatchEvent(new Event('ai-echo-room:activate'));
-  if (!isAiEcho && wasAiEcho) window.dispatchEvent(new Event('ai-echo-room:deactivate'));
-  if (isAiFinale && !wasAiFinale) window.dispatchEvent(new Event('ai-finale-room:activate'));
-  if (!isAiFinale && wasAiFinale) window.dispatchEvent(new Event('ai-finale-room:deactivate'));
   if (isFieldwork && !wasFieldwork) enterFieldworkPage();
   if (!isFieldwork && wasFieldwork) window.dispatchEvent(new Event('fieldwork:deactivate'));
   if (isLearningOrigins && !wasLearningOrigins) window.dispatchEvent(new Event('learning-origins:activate'));
@@ -1876,8 +1759,6 @@ function renderCurrentRoute() {
     document.title = '工艺、金沙与“蜀” · 研学中心 · 三星堆数字探索平台';
   } else if (isQa) {
     document.title = '三星堆资料问答 · RAG 知识问答';
-  } else if (isAiExhibition) {
-    document.title = isAiFoyer ? '文明将醒 · 三星堆 AI 艺术想象展' : isAiEye ? '以目观天 · 三星堆 AI 艺术想象展' : isAiTree ? '神树探索厅 · 三星堆 AI 艺术想象展' : isAiEcho ? '人神之间 · 器物回响 · 三星堆 AI 艺术想象展' : '文明回声 · 三星堆 AI 艺术想象展';
   } else {
     document.title = '三星堆 · 古蜀文明数字探索平台';
     initializeHomeArtifacts();
@@ -2012,53 +1893,6 @@ async function enterFieldworkPage() {
   }
 }
 
-$('#ai-foyer-video').addEventListener('play', () => {
-  $('#ai-foyer-video-error').hidden = true;
-  $('#ai-foyer-live-status').textContent = '';
-  updateAiFoyerControls();
-});
-$('#ai-foyer-video').addEventListener('pause', updateAiFoyerControls);
-$('#ai-foyer-video').addEventListener('error', () => {
-  $('#ai-foyer-video-error').hidden = false;
-  setAiFoyerPlaybackStatus('序厅影像暂时无法播放，当前显示静态封面。');
-});
-$('#ai-foyer-enter').addEventListener('click', () => {
-  navigateToAiRoom('eye');
-});
-$('#ai-foyer-play').addEventListener('click', () => {
-  const video = $('#ai-foyer-video');
-  if (video.paused) {
-    const source = video.querySelector('source[data-src]');
-    if (source && !source.hasAttribute('src')) {
-      source.src = source.dataset.src;
-      video.preload = 'auto';
-      video.load();
-    }
-    const startPlayback = () => {
-      const playback = video.play();
-      if (playback && typeof playback.catch === 'function') playback.catch(() => setAiFoyerPlaybackStatus('影像暂时无法播放，当前显示静态封面。'));
-    };
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) startPlayback();
-    else video.addEventListener('canplay', startPlayback, {once:true});
-  } else video.pause();
-});
-$('#ai-foyer-mute').addEventListener('click', () => {
-  const video = $('#ai-foyer-video');
-  video.muted = !video.muted;
-  updateAiFoyerControls();
-});
-$('#ai-foyer-fullscreen').addEventListener('click', async () => {
-  const room = $('#ai-exhibition-view');
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await room.requestFullscreen();
-  } catch {
-    $('#ai-foyer-live-status').textContent = '当前浏览器未允许进入全屏。';
-  }
-});
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAiFoyer(); else resumeAiFoyer(); });
-window.addEventListener('pagehide', pauseAiFoyer);
-
 $$('.artifact-card').forEach(card => card.addEventListener('click', () => navigateToArtifact(card.dataset.artifact)));
 $('[data-modal-detail-link]').addEventListener('click', event => {
   event.preventDefault();
@@ -2079,30 +1913,6 @@ document.addEventListener('click', event => {
   if (qaLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
     event.preventDefault();
     navigateToQa();
-    return;
-  }
-  const aiRoomLink = event.target.closest('[data-ai-room-link]');
-  if (aiRoomLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
-    event.preventDefault();
-    navigateToAiRoom(aiRoomLink.dataset.aiRoomLink);
-    return;
-  }
-  const eyeUnavailable = event.target.closest('[data-eye-unavailable]');
-  if (eyeUnavailable) {
-    navigateToAiRoom(eyeUnavailable.dataset.eyeUnavailable === 'tree' ? 'tree' : 'echo');
-    return;
-  }
-  const aiExhibitionLink = event.target.closest('[data-ai-exhibition-link]');
-  if (aiExhibitionLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
-    event.preventDefault();
-    navigateToAiExhibition();
-    return;
-  }
-  const aiExhibitionBack = event.target.closest('[data-ai-exhibition-back]');
-  if (aiExhibitionBack && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
-    event.preventDefault();
-    if (history.state?.aiExhibitionReturn) history.back();
-    else navigateToHome('');
     return;
   }
   const artifactLink = event.target.closest('[data-artifact-index-link]');
@@ -2206,58 +2016,6 @@ $('[data-modal-ask]').addEventListener('click', () => {
   $('#guide-input').focus();
 });
 
-function updateGallery(step) {
-  galleryIndex = (galleryIndex + step + galleryItems.length) % galleryItems.length;
-  const item = galleryItems[galleryIndex];
-  const image = $('#gallery-image');
-  const stage = $('.gallery-stage');
-  stage.classList.remove('gallery-zoomed');
-  $('[data-gallery-zoom]').setAttribute('aria-pressed', 'false');
-  $('[data-gallery-zoom]').textContent = '＋ 放大影像';
-  image.style.opacity = '0';
-  setTimeout(() => {
-    image.src = item.image.src;
-    image.alt = item.image.alt;
-    image.style.opacity = '1';
-  }, 140);
-  $('#gallery-current').textContent = String(galleryIndex + 1).padStart(2, '0');
-  $('#gallery-number').innerHTML = `${String(galleryIndex + 1).padStart(2, '0')} <i> / ${String(galleryItems.length).padStart(2, '0')}</i>`;
-  $('#gallery-title').textContent = item.name;
-  $('#gallery-subtitle').textContent = `${item.period} · ${item.excavation}`;
-  $('#gallery-credit').textContent = `${item.image.author} · ${item.image.license}`;
-  $('#gallery-source').href = item.image.sourceUrl;
-  $('#gallery-description').textContent = item.intro;
-  $('#gallery-caveat').textContent = item.interpretation;
-  $$('[data-gallery-index]').forEach((button, index) => {
-    const selected = index === galleryIndex;
-    button.classList.toggle('active', selected);
-    button.setAttribute('aria-pressed', String(selected));
-  });
-}
-$$('[data-gallery-step]').forEach(button => button.addEventListener('click', () => updateGallery(Number(button.dataset.galleryStep))));
-$$('[data-gallery-index]').forEach(button => button.addEventListener('click', () => {
-  const index = Number(button.dataset.galleryIndex);
-  updateGallery(index - galleryIndex);
-}));
-$('[data-gallery-zoom]').addEventListener('click', event => {
-  const zoomed = $('.gallery-stage').classList.toggle('gallery-zoomed');
-  event.currentTarget.setAttribute('aria-pressed', String(zoomed));
-  event.currentTarget.textContent = zoomed ? '− 还原影像' : '＋ 放大影像';
-});
-$('[data-gallery-record]').addEventListener('click', () => navigateToArtifact(galleryItems[galleryIndex].key));
-$('#exhibition').addEventListener('keydown', event => {
-  if (event.key === 'ArrowRight') updateGallery(1);
-  if (event.key === 'ArrowLeft') updateGallery(-1);
-});
-let touchStartX = null;
-$('.gallery-stage').addEventListener('touchstart', event => { touchStartX = event.changedTouches[0].screenX; }, {passive:true});
-$('.gallery-stage').addEventListener('touchend', event => {
-  if (touchStartX === null) return;
-  const delta = event.changedTouches[0].screenX - touchStartX;
-  if (Math.abs(delta) > 45) updateGallery(delta < 0 ? 1 : -1);
-  touchStartX = null;
-}, {passive:true});
-
 $$('.graph-node').forEach(node => node.addEventListener('click', () => {
   $$('.graph-node').forEach(item => item.classList.toggle('selected', item === node));
   $('#graph-title').textContent = node.dataset.node;
@@ -2323,7 +2081,6 @@ function currentGuidePage() {
   if (params.has('artifact')) return `artifact:${params.get('artifact')}`;
   const page = params.get('page') || 'home';
   if (page === 'learning') return `${page}:${params.get('path') || ''}`;
-  if (page === 'ai-exhibition') return `${page}:${params.get('room') || 'foyer'}`;
   return page;
 }
 
@@ -2348,11 +2105,6 @@ function navigateGuideTarget(target) {
     learning_pits:navigateToLearningPits,
     learning_connections:navigateToLearningConnections,
     exhibition:() => navigateToHome('exhibition'),
-    ai_foyer:() => navigateToAiRoom('foyer'),
-    ai_eye:() => navigateToAiRoom('eye'),
-    ai_tree:() => navigateToAiRoom('tree'),
-    ai_echo:() => navigateToAiRoom('echo'),
-    ai_finale:() => navigateToAiRoom('finale')
   };
   if (!Object.hasOwn(actions, target)) return false;
   closeGuide();
@@ -2591,7 +2343,13 @@ function appendQaEvidence(message, turn) {
     excerpt.className = 'qa-source-excerpt';
     const note = document.createElement('p');
     note.className = 'qa-source-note';
-    card.append(cardMeta, sourceTitle, locator, excerpt, note);
+    const sourceLink = document.createElement('a');
+    sourceLink.className = 'qa-source-link';
+    sourceLink.textContent = '打开来源 ↗';
+    sourceLink.target = '_blank';
+    sourceLink.rel = 'noopener noreferrer';
+    sourceLink.hidden = true;
+    card.append(cardMeta, sourceTitle, locator, excerpt, note, sourceLink);
     const controls = document.createElement('div');
     controls.className = 'qa-source-controls';
     const previous = document.createElement('button');
@@ -2614,11 +2372,22 @@ function appendQaEvidence(message, turn) {
       const citation = citations[activeIndex];
       counter.textContent = `${activeIndex + 1} / ${citations.length}`;
       sourceNumber.textContent = `[S${activeIndex + 1}]`;
-      sourceStatus.textContent = citation.status === 'needs_review' ? '机器提取 · 待核对' : '来源已记录';
+      sourceStatus.textContent = citation.kind === 'structured_qa' && citation.status === 'needs_review'
+        ? '结构化问答待核'
+        : citation.reviewBasis === 'user_requested_assume_review_complete' && citation.primarySourcePageRechecked !== true
+          ? '按用户指定假设复核 · 原文未核'
+          : citation.status === 'needs_review' ? '机器提取 · 待核对' : '来源已记录';
       sourceTitle.textContent = citation.title || '三星堆资料记录';
       locator.textContent = citation.locator || '页码待确认';
       excerpt.textContent = citation.snippet || '此来源暂无可展示的原文片段。';
       note.textContent = citation.note || '';
+      let sourceUrl = null;
+      try {
+        const parsedUrl = new URL(citation.url || '');
+        if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') sourceUrl = parsedUrl.href;
+      } catch {}
+      sourceLink.hidden = !sourceUrl;
+      if (sourceUrl) sourceLink.href = sourceUrl;
       indicators.replaceChildren();
       citations.forEach((item, index) => {
         const indicator = document.createElement('button');
@@ -2652,26 +2421,34 @@ async function loadHomeGuideStatus() {
     const response = await fetch('/api/guide/status', {headers:{accept:'application/json'},cache:'no-store'});
     if (!response.ok) throw new Error('当前运行方式没有提供问答接口。');
     const data = await response.json();
-    if (!data.knowledgeReady) {
+    if (!data.knowledgeReady && !data.ontologyReady) {
       status.lastChild.textContent = '知识库暂时不可用';
       return;
     }
-    status.classList.toggle('is-ready', data.configured === true);
+    status.classList.toggle('is-ready', data.configured === true || data.ontologyReady === true);
     const embeddingIsWarming = ['pending','warming'].includes(data.embeddingWarmup);
     if (embeddingIsWarming) {
-      status.lastChild.textContent = 'RAG 问答已连接 · 正在预热本地检索模型';
-      if (!qaRequest && !qaConversation.length) $('#qa-status').textContent = '正在预热本地检索模型，完成后即可快速检索…';
+      status.lastChild.textContent = `${data.ontologyReady ? '本体检索已就绪 · ' : ''}RAG 正在预热本地检索模型`;
+      if (!qaRequest && !qaConversation.length) $('#qa-status').textContent = data.ontologyReady ? '图谱关系问题可直接检索；文献问答正在预热…' : '正在预热本地检索模型，完成后即可快速检索…';
       window.setTimeout(loadHomeGuideStatus, 1200);
       return;
     }
     const embeddingFallback = ['fallback','bm25_only'].includes(data.embeddingWarmup);
-    status.lastChild.textContent = data.configured
-      ? `RAG 问答已就绪 · ${data.indexedChunks} 条资料${embeddingFallback ? ' · 关键词检索模式' : ''}`
-      : `知识库已加载 ${data.indexedChunks} 条 · AI 服务待配置`;
+    status.lastChild.textContent = data.ontologyReady && data.configured
+      ? `本体与 RAG 检索已就绪 · ${data.indexedChunks} 条文献资料${embeddingFallback ? ' · 关键词模式' : ''}`
+      : data.ontologyReady
+        ? '本体关系检索已就绪 · 文献问答需配置模型服务'
+        : data.configured
+          ? `RAG 问答已就绪 · ${data.indexedChunks} 条资料${embeddingFallback ? ' · 关键词检索模式' : ''}`
+          : `知识库已加载 ${data.indexedChunks} 条 · AI 服务待配置`;
     if (!qaRequest && !qaConversation.length) {
-      $('#qa-status').textContent = data.configured
-        ? (embeddingFallback ? '本地向量检索暂不可用，当前使用关键词检索。' : `资料库已就绪 · ${data.indexedChunks} 条检索资料`)
-        : `资料库已加载 ${data.indexedChunks} 条；文本模型尚未配置`;
+      $('#qa-status').textContent = data.ontologyReady && data.configured
+        ? `图谱关系与 ${data.indexedChunks} 条文献资料均可检索。`
+        : data.ontologyReady
+          ? '实体关系问题可查本体图谱；文献解释问答的模型尚未配置。'
+          : data.configured
+            ? (embeddingFallback ? '本地向量检索暂不可用，当前使用关键词检索。' : `资料库已就绪 · ${data.indexedChunks} 条检索资料`)
+            : `资料库已加载 ${data.indexedChunks} 条；文本模型尚未配置`;
     }
   } catch {
     status.classList.remove('is-ready');
@@ -3425,7 +3202,9 @@ $('#login-form').addEventListener('submit', async event => {
     if (!response.ok) throw new Error(payload.error || '登录失败，请重试。');
     $('#login-password').value = '';
     updateAuthUser(payload.user);
-    navigateToHome('');
+    const next = new URLSearchParams(location.search).get('returnTo');
+    if (next && /^\/experience\/(game|video|diy)\//.test(next)) location.assign(next);
+    else navigateToHome('');
   } catch (error) {
     setLoginStatus(error.message || '登录服务暂时不可用，请稍后重试。', true);
   } finally {
@@ -3453,7 +3232,9 @@ $('#login-register-form').addEventListener('submit', async event => {
     $('#register-password').value = '';
     $('#register-confirm').value = '';
     updateAuthUser(payload.user);
-    navigateToHome('');
+    const next = new URLSearchParams(location.search).get('returnTo');
+    if (next && /^\/experience\/(game|video|diy)\//.test(next)) location.assign(next);
+    else navigateToHome('');
   } catch (error) {
     setLoginStatus(error.message || '创建账号失败，请重试。', true);
   } finally {

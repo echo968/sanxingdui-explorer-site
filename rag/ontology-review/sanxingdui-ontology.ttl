@@ -1,0 +1,68 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sxdClass: <urn:sxd:class:> .
+@prefix sxdProp: <urn:sxd:property:> .
+
+<urn:sxd:ontology:> a owl:Ontology ;
+    rdfs:label "Sanxingdui relationship ontology"@en, "三星堆关系本体（工作稿）"@zh ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:comment "Vocabulary mapped from the current graph JSONL predicates. The namespace is provisional and must be replaced before external publication."@en .
+
+### Classes
+sxdClass:Entity a owl:Class ; rdfs:label "实体"@zh .
+sxdClass:DocumentedEntity a owl:Class ; rdfs:label "可关联文献的实体"@zh .
+sxdClass:CoverageRecord a owl:Class ; rdfs:label "坑位覆盖记录"@zh .
+sxdClass:Artifact a owl:Class ; rdfs:subClassOf sxdClass:Entity, sxdClass:DocumentedEntity ; rdfs:label "器物"@zh .
+sxdClass:Site a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "遗址"@zh .
+sxdClass:ArchaeologicalContext a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "考古单位/坑位"@zh .
+sxdClass:ArchaeologicalEvent a owl:Class ; rdfs:subClassOf sxdClass:Entity, sxdClass:CoverageRecord, sxdClass:DocumentedEntity ; rdfs:label "考古事件"@zh .
+sxdClass:Report a owl:Class ; rdfs:subClassOf sxdClass:Entity, sxdClass:CoverageRecord ; rdfs:label "考古报告"@zh .
+sxdClass:Motif a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "图录纹饰标签"@zh .
+sxdClass:MaterialOrTechnique a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "材质或工艺标签"@zh .
+sxdClass:Technique a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "工艺"@zh .
+sxdClass:Exhibition a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "展览"@zh .
+sxdClass:UnresolvedContext a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "尚未解析的出土背景"@zh .
+sxdClass:DescribedArtifact a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "文献描述的器物"@zh .
+sxdClass:DescribedFragmentGroup a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "文献描述的部件组"@zh .
+sxdClass:ReconstructedComplex a owl:Class ; rdfs:subClassOf sxdClass:Entity ; rdfs:label "复原组合体"@zh .
+sxdClass:Assertion a owl:Class ; rdfs:subClassOf rdf:Statement ; rdfs:label "带来源的关系主张"@zh .
+sxdClass:Evidence a owl:Class ; rdfs:label "证据来源定位"@zh .
+sxdClass:Qualifier a owl:Class ; rdfs:label "关系限定信息"@zh .
+
+### Object properties mapped from graph predicates
+sxdProp:AssociatedWithSite a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:Site ; rdfs:label "关联遗址"@zh ; rdfs:comment "Catalog-level association with a site; it does not identify a specific pit."@en .
+sxdProp:FoundIn a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:ArchaeologicalContext ; rdfs:label "出土于"@zh ; rdfs:comment "The source record assigns the artifact to this archaeological context."@en .
+sxdProp:FoundInUnresolvedContext a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:UnresolvedContext ; rdfs:label "出土背景尚未解析"@zh .
+sxdProp:HasMaterialOrTechniqueLabel a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:MaterialOrTechnique ; rdfs:label "具有图录材质/工艺标签"@zh ; rdfs:comment "Preserves the source label; a mixed label is not automatically split into material and manufacturing technique."@en .
+sxdProp:HasCatalogMotif a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:Motif ; rdfs:label "具有图录纹饰标签"@zh .
+sxdProp:ContainsContext a owl:ObjectProperty ; rdfs:domain sxdClass:Site ; rdfs:range sxdClass:ArchaeologicalContext ; owl:inverseOf sxdProp:PartOf ; rdfs:label "包含考古单位"@zh .
+sxdProp:PartOf a owl:ObjectProperty ; rdfs:domain sxdClass:ArchaeologicalContext ; rdfs:range sxdClass:Site ; rdfs:label "属于遗址"@zh .
+sxdProp:CoversContext a owl:ObjectProperty ; rdfs:domain sxdClass:CoverageRecord ; rdfs:range sxdClass:ArchaeologicalContext ; rdfs:label "覆盖坑位"@zh ; rdfs:comment "Used for event and report scope; it does not assert that the record is a complete account of the context."@en .
+sxdProp:DocumentedIn a owl:ObjectProperty ; rdfs:domain sxdClass:DocumentedEntity ; rdfs:range sxdClass:Report ; rdfs:label "记载于"@zh .
+sxdProp:HasComponentFoundInContext a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:ArchaeologicalContext ; rdfs:label "部件见于坑位"@zh ; rdfs:comment "The component label is carried by the qualified assertion; this does not place the whole artifact in that context."@en .
+sxdProp:HasRelatedComponentFromContext a owl:ObjectProperty ; rdfs:domain sxdClass:Artifact ; rdfs:range sxdClass:ArchaeologicalContext ; rdfs:label "相关部件另见坑位"@zh ; rdfs:comment "A source describes related components at this context; do not infer that the whole object was found there."@en .
+
+### Assertion and provenance properties
+sxdProp:AssertionSubject a owl:ObjectProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range sxdClass:Entity ; rdfs:label "主张主体"@zh .
+sxdProp:AssertionObject a owl:ObjectProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range sxdClass:Entity ; rdfs:label "主张客体"@zh .
+sxdProp:AssertionPredicate a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:anyURI ; rdfs:label "主张关系IRI"@zh .
+sxdProp:HasEvidence a owl:ObjectProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range sxdClass:Evidence ; rdfs:label "有证据定位"@zh .
+sxdProp:HasQualifier a owl:ObjectProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range sxdClass:Qualifier ; rdfs:label "有限定信息"@zh .
+sxdProp:QualifierName a owl:DatatypeProperty ; rdfs:domain sxdClass:Qualifier ; rdfs:range xsd:string ; rdfs:label "限定字段名"@zh .
+sxdProp:QualifierValue a owl:DatatypeProperty ; rdfs:domain sxdClass:Qualifier ; rdfs:range xsd:string ; rdfs:label "限定字段值"@zh .
+sxdProp:SourceId a owl:DatatypeProperty ; rdfs:domain sxdClass:Evidence ; rdfs:range xsd:string ; rdfs:label "来源记录ID"@zh .
+sxdProp:SourceUrl a owl:DatatypeProperty ; rdfs:domain sxdClass:Evidence ; rdfs:range xsd:anyURI ; rdfs:label "来源URL"@zh .
+sxdProp:SourceTitle a owl:DatatypeProperty ; rdfs:domain sxdClass:Evidence ; rdfs:range xsd:string ; rdfs:label "来源标题"@zh .
+sxdProp:SourceLocator a owl:DatatypeProperty ; rdfs:domain sxdClass:Evidence ; rdfs:range xsd:string ; rdfs:label "页码或段落定位"@zh .
+sxdProp:SupportsField a owl:DatatypeProperty ; rdfs:domain sxdClass:Evidence ; rdfs:range xsd:string ; rdfs:label "来源支持字段"@zh .
+sxdProp:RecordPath a owl:DatatypeProperty ; rdfs:domain sxdClass:Entity ; rdfs:range xsd:string ; rdfs:label "本地来源记录路径"@zh .
+sxdProp:ResolutionStatus a owl:DatatypeProperty ; rdfs:domain sxdClass:Entity ; rdfs:range xsd:string ; rdfs:label "实体解析状态"@zh .
+sxdProp:AssertionBasis a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:string ; rdfs:label "关系建立依据"@zh .
+sxdProp:RecordStatus a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:string ; rdfs:label "关系记录状态"@zh .
+sxdProp:ReviewBasis a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:string ; rdfs:label "审核决定依据"@zh .
+sxdProp:ReviewDecision a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:string ; rdfs:label "审核决定"@zh .
+sxdProp:ReviewedAt a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:date ; rdfs:label "审核日期"@zh .
+sxdProp:PrimarySourcePageRechecked a owl:DatatypeProperty ; rdfs:domain sxdClass:Assertion ; rdfs:range xsd:boolean ; rdfs:label "是否重新核对原始页面"@zh .
+sxdProp:ContextId a owl:DatatypeProperty ; rdfs:domain sxdClass:Entity ; rdfs:range xsd:string ; rdfs:label "关联考古单位ID"@zh .

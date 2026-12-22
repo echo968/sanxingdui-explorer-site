@@ -1,6 +1,6 @@
 # 三星堆 · 古蜀文明数字探索平台
 
-一个以三星堆考古资料为线索的交互式文化探索网站。项目包含文物档案、考古时间线、研学互动、专题叙事、数字展厅和账号系统，并提供可选的 AI 导览与 PDF 问答服务。
+一个以三星堆考古资料为线索的交互式文化探索网站。项目包含文物档案、考古时间线、研学互动、专题叙事、数字体验馆和账号系统，并提供 AI 导览与资料问答服务。
 
 ## 项目要求
 
@@ -15,17 +15,24 @@
 
 | 页面       | 入口                               | 内容                                                     |
 | ---------- | ---------------------------------- | -------------------------------------------------------- |
-| 首页       | /                                  | 文明导读、文物精选、研学入口和 AI 导览                   |
-| AI 导览    | 首页 AI 入口与导览抽屉             | 调用 Jev 识别站内页面目标并引导跳转；不承担 PDF 资料问答 |
+| 首页       | /                                  | 文明导读、文物精选、研学入口和 AI 导览                    |
+| AI 导览    | 首页 AI 入口与导览抽屉             | 调用 Jev 识别站内页面目标并引导跳转                       |
 | 文物百科   | /?page=artifacts                   | 搜索、筛选、排序、列表/网格浏览和档案详情                |
 | 考古时间线 | /?page=timeline                    | 按类别查看发现、发掘、研究与保护事件                     |
 | 坑位探索   | /?page=graph                       | 浏览遗址、祭祀坑、事件和相关文物资料                     |
-| 资料问答   | /?page=qa                          | 基于本地 PDF 语料检索证据并生成回答                      |
+| 资料问答   | /?page=qa                          | 检索考古资料与知识关系，生成带来源依据的回答             |
 | 专题展览   | /?page=stories                     | 阅读专题叙事及实体展览资料                               |
-| 研学中心   | /?page=learning&path=origins 等    | 发现与命名、年代框架、坑位器物、工艺与金沙               |
+| 研学中心   | /?page=learning&path=origins 等    | 探索发现与命名、年代框架、坑位器物、工艺与金沙           |
 | 互动考古   | /?page=fieldwork                   | 逐层观察的考古体验示意                                   |
-| 数字展厅   | /?page=ai-exhibition&room=foyer 等 | 五个主题空间、创作工作流和器物回响                       |
-| 账号       | /?page=login、/?page=account       | 注册登录、密码管理及个人数据管理。                       |
+| 数字体验馆 | /#exhibition                       | 体验石窟游戏、AI 视频创作和文创设计                     |
+| 账号       | /?page=login、/?page=account       | 注册登录、密码管理及个人数据管理                         |
+ |
+
+### 资料问答
+
+在资料问答中输入文物、祭祀坑或考古发现相关问题。系统结合结构化问答、知识关系和文献检索组织回答。回答可展示资料名称、页码和引用片段，便于继续追问和核对来源。资料尚待复核或存在不同解释时，请结合回答中的限制说明查阅原始资料。
+
+研学中心的学习助手可结合当前材料提供分层提示，任务提交后也可解释参考答案与判断依据。
 
 ## 技术架构
 
@@ -34,18 +41,20 @@
 - 前端：原生 HTML、CSS、JavaScript；静态页面与数据镜像位于 dist/。
 - 后端：Node.js 内置 HTTP 服务负责 API、账号、会话、数据隔离和外部 AI 服务代理。
 - 数据库：SQLite 文件保存在 storage/，由服务端按需初始化，不作为网站静态资源公开。
-- PDF 问答：LangChain 组织检索与回答；BM25 可作为关键词检索回退，本地 BGE-M3 可提供向量检索。
-- 外部服务：DeepSeek 或智谱用于文本生成，Jev 用于站内导航意图识别，Coze 用于数字展厅工作流。各服务密钥只在服务端配置。
+- 资料问答：结合结构化考古问答、知识图谱与文献检索。LangChain 组织文献检索和回答，BM25 提供关键词检索，本地 BGE-M3 可提供向量检索。
+- 数字体验馆：游戏、视频创作和 DIY 工坊提供独立体验页面。视频与 DIY 服务使用主站的文物知识记录和图片。
+- 外部服务：DeepSeek 或智谱用于文本生成，Jev 用于站内导航意图识别。体验馆服务配置见 [EXPERIENCE_SETUP.md](EXPERIENCE_SETUP.md)。各服务密钥只在服务端配置。
 
 ## 环境要求
 
 | 项目     | 要求                                                  |
 | -------- | ----------------------------------------------------- |
-| Node.js  | 22.5 或更新版本；账号数据库使用内置 node:sqlite       |
+| Node.js  | 22.13 或更新版本；账号和体验馆使用内置 node:sqlite |
 | npm      | 随 Node.js 安装                                       |
 | Python   | 仅在运行 PDF OCR/索引流程时需要                       |
 | Poppler  | PDF 导入和渲染工具；需要 pdfinfo、pdftotext、pdftoppm |
 | BGE-M3   | 可选；用于本地向量检索。缺少时可回退关键词检索        |
+| FFmpeg   | 视频工厂合成与导出 MP4 时需要                         |
 | API 密钥 | 按需配置；静态预览和基础浏览不需要 AI 密钥            |
 
 ## 本地运行
@@ -58,7 +67,7 @@
 py -m http.server 4173 --directory dist
 ```
 
-打开 http://127.0.0.1:4173/。此方式仅提供静态页面，账号、RAG、Jev 和 Coze 等需要后端的接口不可用。
+打开 http://127.0.0.1:4173/。此方式仅提供静态资源，账号、数字体验馆、RAG 和 Jev 等功能需要启动后端。
 
 ### 启动完整本地服务
 
@@ -80,7 +89,8 @@ npm start
 - DeepSeek：设置 DEEPSEEK_API_KEY；可选设置 DEEPSEEK_MODEL 与 DEEPSEEK_BASE_URL。
 - 智谱：设置 ZHIPU_API_KEY 和 ZHIPU_TEXT_MODEL；可选设置 ZHIPU_BASE_URL。它可作为文本模型回退，也用于部分讲解功能。
 - Jev：设置 JEV_API_KEY；兼容 TYPESAFE_API_KEY。可选设置 JEV_MODEL。
-- Coze：设置 COZE_API_TOKEN 和 COZE_WORKFLOW_ID。静态预览不支持 Coze 工作流。
+- 视频创作：配置 AGNES_API_KEY、AGNES_TEXT_MODEL、AGNES_IMAGE_MODEL、AGNES_VIDEO_MODEL，使用在线生成时设置 AI_MODE=live。
+- DIY 共创：按所选服务配置 ARK_API_KEY 或 DASHSCOPE_API_KEY。百炼密钥也可用于可选的图像向量索引。
 - 账号：SANXINGDUI_ALLOW_REGISTRATION 默认开启。SANXINGDUI_DATABASE_PATH 可更改数据库文件位置。
 
 首次创建管理员账号时，可在启动服务前通过安全输入设置用户名和密码：
@@ -117,6 +127,9 @@ OCR 需要安装 requirements-ocr.txt 中的 Python 包；PDF 导入和页面渲
 ├── assets/                 展厅源图片
 ├── data/                   结构化资料、来源与媒体登记
 ├── dist/                   网站前端、静态数据镜像和发布资源
+├── experience-server/      视频与 DIY 服务
+├── experience-gateway.js   数字体验馆接口与账号访问控制
+├── experience-worker.mjs   数字体验馆服务启动
 ├── rag/                    RAG 代码、文档登记及本地检索产物
 ├── scripts/                数据导入、OCR、索引与构建脚本
 ├── tests/                  项目测试文件

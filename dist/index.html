@@ -16,26 +16,19 @@
   <link rel="stylesheet" href="./learning-pits.css">
   <link rel="stylesheet" href="./learning-connections.css">
   <link rel="stylesheet" href="./learning-progress.css">
-  <link rel="stylesheet" href="./tree-room.css">
-  <link rel="stylesheet" href="./echo-room.css">
-  <link rel="stylesheet" href="./finale-room.css">
   <link rel="stylesheet" href="./login.css?v=20261103-account-records-window-v1">
   <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.js","three/addons/":"/assets/vendor/three/examples/jsm/"}}</script>
   <script src="./account-data.js" defer></script>
   <script src="./learning-progress.js" defer></script>
-  <script src="./coze-workflow.js" defer></script>
   <script src="./graph.js" defer></script>
-  <script src="./echo-room.js" defer></script>
-  <script src="./finale-room.js" defer></script>
-  <script src="./learning-origins.js" defer></script>
-  <script src="./learning-origins-assistant.js?v=20261103-assistant-v5" defer></script>
+  <script src="./learning-origins.js?v=20261112-post-submit-answer-context-v1" defer></script>
+  <script src="./learning-origins-assistant.js?v=20261112-post-submit-answer-v6" defer></script>
   <script src="./learning-framework.js?v=20261103-assistant-v2" defer></script>
   <script src="./learning-pits.js?v=20261103-assistant-v2" defer></script>
   <script src="./learning-connections.js?v=20261103-assistant-v2" defer></script>
   <script src="./app.js?v=20261106-artifact-labels-v7" defer></script>
-  <script type="module" src="./eye-room.js?v=20261103-coze-image-proxy-v1"></script>
-  <script type="module" src="./tree-room.js"></script>
   <script src="./review-labels.js?v=20261106-artifact-labels-v3" defer></script>
+  <link rel="stylesheet" href="/experience/hub.css">
 </head>
 <body class="login-page-mode">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -45,7 +38,7 @@
       <span class="brand-name">三星堆<small>古蜀文明数字探索平台</small></span>
     </a>
     <nav class="primary-nav" aria-label="主导航">
-      <a href="#discover">探索文明</a><a href="/?page=artifacts" data-artifacts-nav data-artifact-list-link>文物百科</a><a href="/?page=stories" data-stories-nav data-stories-link>专题展览</a><a href="/?page=timeline" data-timeline-nav data-timeline-link>考古时间线</a><a href="#exhibition">数字展厅</a><a href="/?page=graph" data-graph-nav data-graph-link>坑位空间探索</a><a href="/?page=fieldwork" data-fieldwork-link data-fieldwork-nav>互动考古</a><a href="#learning" data-learning-nav>研学中心</a><a href="/?page=qa" data-qa-link data-qa-nav>AI 问答</a><button class="login-menu-link" type="button" data-login>登录</button>
+      <a href="#discover">探索文明</a><a href="/?page=artifacts" data-artifacts-nav data-artifact-list-link>文物百科</a><a href="/?page=stories" data-stories-nav data-stories-link>专题展览</a><a href="/?page=timeline" data-timeline-nav data-timeline-link>考古时间线</a><a href="#exhibition">数字体验馆</a><a href="/?page=graph" data-graph-nav data-graph-link>坑位空间探索</a><a href="/?page=fieldwork" data-fieldwork-link data-fieldwork-nav>互动考古</a><a href="#learning" data-learning-nav>研学中心</a><a href="/?page=qa" data-qa-link data-qa-nav>AI 问答</a><button class="login-menu-link" type="button" data-login>登录</button>
     </nav>
     <div class="header-actions">
       <button class="button button-ai" data-open-guide><span class="spark" aria-hidden="true">✳</span> AI 导览 <span class="status-dot" aria-label="可用"></span></button>
@@ -116,14 +109,7 @@
       </div>
     </section>
 
-    <section class="exhibition" id="exhibition">
-      <div class="exhibition-inner section-wrap">
-        <div class="section-kicker"><span>06</span><span>AI 数字艺术展</span><span class="rule"></span><span>AI DIGITAL EXHIBITION</span></div>
-        <div class="exhibition-layout"><div class="exhibition-copy"><p class="eyebrow">FIVE SPACES · DIGITAL ART EXPERIENCE</p><h2>从凝望开始<br><em>走入文明回声</em></h2><p>以五个沉浸空间展开一场当代数字艺术体验。部分影像为 AI 艺术想象，不代表古蜀历史场景复原。</p><a class="button button-gold ai-exhibition-entry" href="/?page=ai-exhibition&amp;room=foyer" data-ai-exhibition-link>进入 AI 数字艺术展 <span aria-hidden="true">↗</span></a><nav class="ai-exhibition-spaces" aria-label="AI 数字艺术展空间"><a href="/?page=ai-exhibition&amp;room=foyer"><small>01</small><span>序厅</span></a><a href="/?page=ai-exhibition&amp;room=eye"><small>02</small><span>以目观天</span></a><a href="/?page=ai-exhibition&amp;room=tree"><small>03</small><span>神树探索厅</span></a><a href="/?page=ai-exhibition&amp;room=echo"><small>04</small><span>人神之间</span></a><a href="/?page=ai-exhibition&amp;room=finale"><small>05</small><span>文明回声</span></a></nav><div class="exhibition-archive-label"><span>DOCUMENTED OBJECTS</span><b>文物影像展签</b><small>查看影像与来源档案</small></div><div class="gallery-controls"><button class="gallery-arrow" data-gallery-step="-1" aria-label="上一件文物">←</button><span class="gallery-count"><b id="gallery-current">01</b> / 03</span><button class="gallery-arrow" data-gallery-step="1" aria-label="下一件文物">→</button><span class="gallery-instruction">方向键或左右滑动切换</span></div><div class="gallery-index" role="group" aria-label="选择展品"><button class="gallery-index-item active" type="button" data-gallery-index="0" aria-pressed="true"><span>01</span><b>青铜大立人像</b><small>青铜造像</small></button><button class="gallery-index-item" type="button" data-gallery-index="1" aria-pressed="false"><span>02</span><b>青铜神树</b><small>树形青铜器</small></button><button class="gallery-index-item" type="button" data-gallery-index="2" aria-pressed="false"><span>03</span><b>青铜面具</b><small>展陈影像</small></button></div></div>
-          <div class="gallery-stage" aria-live="polite"><div class="gallery-visual"><div class="gallery-number" id="gallery-number">01 <i> / 03</i></div><div class="gallery-image-viewport"><img id="gallery-image" src="https://commons.wikimedia.org/wiki/Special:FilePath/%E4%B8%89%E6%98%9F%E5%A0%86%E5%87%BA%E5%9C%9F%E9%9D%92%E9%93%9C%E5%A4%A7%E7%AB%8B%E4%BA%BA%E5%83%8F%2C_2017-09-17.jpg?width=1200" alt="青铜大立人像，图像来源 Wikimedia Commons"></div><div class="gallery-visual-controls"><span>影像展签 · 非三维模型</span><button type="button" data-gallery-zoom aria-pressed="false" aria-label="放大文物影像">＋ 放大影像</button></div></div><aside class="gallery-label"><p class="gallery-label-kicker"><span></span>展品档案 / OBJECT LABEL</p><h3 id="gallery-title">青铜大立人像</h3><p class="gallery-subtitle" id="gallery-subtitle">商代晚期 · 二号祭祀坑</p><p class="gallery-description" id="gallery-description">青铜大立人像出土于三星堆二号祭祀坑，是三星堆青铜造像中具有代表性的器物。器物身份与手势含义仍属于研究议题。</p><div class="gallery-facts"><span>图像署名</span><b id="gallery-credit">Siyuwj · CC BY-SA 4.0</b></div><div class="gallery-label-actions"><a id="gallery-source" href="https://commons.wikimedia.org/wiki/File:%E4%B8%89%E6%98%9F%E5%A0%86%E5%87%BA%E5%9C%9F%E9%9D%92%E9%93%9C%E5%A4%A7%E7%AB%8B%E4%BA%BA%E5%83%8F,_2017-09-17.jpg" target="_blank" rel="noreferrer">查看影像来源与许可 ↗</a><button type="button" data-gallery-record>打开文物档案　↗</button></div><p class="gallery-caveat" id="gallery-caveat">身份与手势含义仍属于研究议题。</p></aside></div></div>
-        <div class="gallery-foot"><span>展陈界面 · 数字原型</span><span>图像由各作者提供　/　授权状态见单件来源页</span><span>左右滑动或点击箭头浏览</span></div>
-      </div>
-    </section>
+    <section class="experience-hub section-wrap" id="exhibition" aria-labelledby="experience-title"><div class="section-kicker"><span>06</span><span>数字体验馆</span><span class="rule"></span><span>DIGITAL EXPERIENCE</span></div><h2 id="experience-title">数字体验馆</h2><p>选择一项体验，探索三星堆的游戏与创作空间。</p><div id="experience-entries"><a class="experience-card" href="/experience/game/"><img src="/experience/game/background.png" alt=""><span><b>古蜀·鸟纹之门</b><small>查看入口 ↗</small></span></a><a class="experience-card" href="/experience/video/"><img src="/experience/video/background.png" alt=""><span><b>三星堆 AI 视频创作工厂</b><small>查看入口 ↗</small></span></a><a class="experience-card" href="/experience/diy/"><img src="/experience/diy/background.png" alt=""><span><b>堆造 DIY 工坊</b><small>查看入口 ↗</small></span></a></div></section>
 
     <section class="thematic-exhibitions section-wrap" id="thematic-exhibitions" aria-labelledby="thematic-title">
       <div class="section-kicker"><span>07</span><span>专题展览</span><span class="rule"></span><span>CURATED STORIES</span></div>
@@ -449,290 +435,6 @@
       </div>
     </section>
 
-    <section class="ai-exhibition-foyer" id="ai-exhibition-view" aria-labelledby="ai-foyer-title" hidden>
-      <video class="ai-foyer-video" id="ai-foyer-video" muted loop playsinline preload="none" poster="/assets/ai-exhibition/foyer-poster.png" aria-label="AI 艺术想象展序厅循环影像，青铜眼形装置与枝状结构">
-        <source data-src="/assets/ai-exhibition/foyer-loop.mp4" type="video/mp4">
-      </video>
-      <div class="ai-foyer-shade" aria-hidden="true"></div>
-      <a class="ai-foyer-back" href="/" data-ai-exhibition-back><span aria-hidden="true">←</span> 返回探索平台</a>
-      <div class="ai-foyer-content">
-        <p class="ai-foyer-brand"><span aria-hidden="true"></span> 三星堆 AI 艺术想象展 <i>·</i> 序厅</p>
-        <p class="ai-foyer-overline">AN IMAGINED THRESHOLD · 01 / 05</p>
-        <h1 id="ai-foyer-title">文明<br><em>将醒</em></h1>
-        <p class="ai-foyer-intro">穿过尘埃与微光，<br>开启一场关于古蜀文明的想象之旅。</p>
-        <button class="ai-foyer-enter" id="ai-foyer-enter" type="button"><span>进入以目观天</span><i aria-hidden="true">↗</i></button>
-        <p class="ai-foyer-caveat">AI 艺术想象 · 不代表古蜀历史场景复原</p>
-        <p class="ai-foyer-live-status" id="ai-foyer-live-status" role="status" aria-live="polite"></p>
-      </div>
-      <div class="ai-foyer-footer">
-        <div class="ai-foyer-progress"><span>01</span><i></i><span>05</span><small>展览进度</small></div>
-        <nav class="ai-foyer-rooms" aria-label="展览空间">
-          <span class="ai-foyer-room is-current" aria-current="step"><b>01</b><span>序厅</span></span>
-          <a class="ai-foyer-room" href="/?page=ai-exhibition&amp;room=eye" data-ai-room-link="eye" aria-label="进入第二空间：以目观天"><b>02</b><span>以目观天</span></a>
-          <a class="ai-foyer-room" href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree" aria-label="进入第三空间：神树探索厅"><b>03</b><span>神树探索厅</span></a>
-          <a class="ai-foyer-room" href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo" aria-label="进入第四空间：人神之间"><b>04</b><span>人神之间</span></a>
-          <a class="ai-foyer-room" href="/?page=ai-exhibition&amp;room=finale" data-ai-room-link="finale" aria-label="进入第五空间：文明回声"><b>05</b><span>文明回声</span></a>
-        </nav>
-        <div class="ai-foyer-controls" role="group" aria-label="序厅影像控制">
-          <button id="ai-foyer-play" type="button" aria-label="播放序厅影像" title="播放 / 暂停">播放</button>
-          <button id="ai-foyer-mute" type="button" aria-label="开启序厅影像声音" aria-pressed="true" title="静音 / 开声">静音</button>
-          <button id="ai-foyer-fullscreen" type="button" aria-label="全屏显示序厅" title="全屏">全屏</button>
-        </div>
-      </div>
-      <p class="ai-foyer-video-error" id="ai-foyer-video-error" role="status" hidden>序厅影像暂时无法播放，当前显示静态封面。</p>
-    </section>
-
-    <section class="ai-eye-room" id="ai-eye-room" aria-labelledby="ai-eye-title" hidden>
-      <video class="ai-eye-video" id="ai-eye-video" autoplay muted loop playsinline preload="metadata" poster="/assets/ai-exhibition/eye-room-16x9.png" aria-label="以目观天空间循环背景影像">
-        <source data-src="/assets/ai-exhibition/eye-room-loop.mp4" type="video/mp4">
-      </video>
-      <div class="ai-eye-shade" aria-hidden="true"></div>
-      <div class="ai-eye-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <header class="ai-eye-topbar">
-        <a class="ai-eye-back" href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer"><span aria-hidden="true">←</span> 返回序厅</a>
-        <p class="ai-eye-brand">三星堆 AI 艺术想象展 <i>·</i> 02 / 05</p>
-      </header>
-      <div class="ai-eye-content">
-        <section class="ai-eye-intro">
-          <p class="ai-eye-overline">AN IMAGINED SKY · SECOND SPACE</p>
-          <h1 id="ai-eye-title">以目观天</h1>
-          <p class="ai-eye-lede">以天象为主题，生成一张三层堆叠的二维装饰纹样。</p>
-          <p class="ai-eye-disclaimer">AI 艺术想象 · 不代表古蜀历史复原</p>
-          <button class="ai-eye-create button button-gold" id="ai-eye-create-open" type="button">设计我的天象纹样 <span aria-hidden="true">↗</span></button>
-          <a class="ai-eye-next-room" href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree" aria-label="继续前往第三空间：神树探索厅">继续前往神树探索厅 <span aria-hidden="true">→</span></a>
-          <p class="ai-eye-api-state" id="ai-eye-api-state" role="status" aria-live="polite">正在检查图像生成服务…</p>
-        </section>
-        <section class="ai-eye-stage" id="ai-eye-stage" aria-label="纵目面具数字模型展示区">
-          <div class="ai-eye-model-frame" id="ai-eye-model-frame">
-            <div class="ai-eye-model-fallback" id="ai-eye-model-fallback">
-              <img src="/assets/ai-exhibition/eye-room-16x9.png" alt="以目观天展厅封面；此图为氛围背景，不是纵目面具模型图" loading="lazy">
-              <div><b>纵目面具数字模型素材</b><p id="ai-eye-model-error" role="status">模型正在载入。</p></div>
-            </div>
-            <canvas id="ai-eye-model-canvas" aria-label="可拖动旋转、缩放观察的纵目面具数字模型" hidden></canvas>
-            <div class="ai-eye-hotspots" id="ai-eye-hotspots" role="group" aria-label="模型眼部资料标记" hidden></div>
-            <div class="ai-eye-model-caption"><span>纵目面具数字模型素材</span><small>模型本体独立展示 · 来源与身份未核实</small></div>
-            <div class="ai-eye-model-controls" role="group" aria-label="模型观察控制">
-              <button id="ai-eye-model-mode" type="button" aria-pressed="false" aria-label="打开模型观察模式">观察模式</button>
-              <button id="ai-eye-model-reset" type="button" aria-label="重置模型视角">复位视角</button>
-            </div>
-            <p class="ai-eye-model-hint" id="ai-eye-model-hint">拖动旋转 · 滚轮或双指缩放</p>
-          </div>
-          <details class="ai-eye-model-source"><summary>模型与材质说明</summary><p>素材路径：sanxingdui-mask-model/source/Sanxingdui Mask Model.zip。本空间使用包内 OBJ 的几何与顶点颜色；配套 MTL 引用的 TIFF 文件未包含在素材包或指定贴图目录内，当前使用中性展陈材质。模型扫描来源、采集方式及其与特定馆藏器物的对应关系待核实。</p></details>
-        </section>
-      </div>
-      <footer class="ai-eye-footer">
-        <a class="ai-eye-return" href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer">← 返回序厅</a>
-        <nav class="ai-eye-rooms" aria-label="展览空间进度">
-          <a href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer"><b>01</b><span>序厅</span></a>
-          <span aria-current="step"><b>02</b><span>以目观天</span></span>
-          <a href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree" aria-label="进入第三空间：神树探索厅"><b>03</b><span>神树探索厅</span></a>
-          <a href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo" aria-label="进入第四空间：人神之间"><b>04</b><span>人神之间</span></a><a href="/?page=ai-exhibition&amp;room=finale" data-ai-room-link="finale" aria-label="进入第五空间：文明回声"><b>05</b><span>文明回声</span></a>
-        </nav>
-      </footer>
-      <p class="ai-eye-video-error" id="ai-eye-video-error" role="status" hidden>背景影像暂时无法播放，当前使用静态封面。</p>
-    </section>
-
-    <section class="ai-tree-room" id="ai-tree-room" aria-labelledby="ai-tree-title" hidden>
-      <img class="ai-tree-background" src="/assets/ai-exhibition/tree-scene-specific-v4.png" alt="AI 想象场景：暮色中的青铜树形装置与山影；不代表古蜀历史场景复原" fetchpriority="high">
-      <div class="ai-tree-shade" aria-hidden="true"></div>
-      <header class="ai-tree-topbar">
-        <a class="ai-tree-back" href="/?page=ai-exhibition&amp;room=eye" data-ai-room-link="eye"><span aria-hidden="true">←</span> 返回以目观天</a>
-        <p class="ai-tree-brand">三星堆 AI 艺术想象展 <i>·</i> 03 / 05</p>
-        <p class="ai-tree-top-note">模型观察 · 资料待复核</p>
-      </header>
-      <div class="ai-tree-content">
-        <section class="ai-tree-intro" aria-label="神树探索厅与互动答题">
-          <p class="ai-tree-overline">BRONZE TREE · THIRD SPACE</p>
-          <h1 id="ai-tree-title">神树探索厅</h1>
-          <p class="ai-tree-lede">沿着枝脉，观察一件青铜神树</p>
-          <p class="ai-tree-disclaimer">3D 模型展示与数字交互用于展览体验；解释性内容以所列资料为准。</p>
-          <a class="ai-tree-continue" href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo" aria-label="从神树探索厅继续前往第四空间：人神之间">继续前往人神之间 <span aria-hidden="true">→</span><small>第四空间 · 器物回响</small></a>
-          <div class="ai-tree-quiz-launch-wrap">
-            <button class="ai-tree-quiz-launch" id="ai-tree-quiz-open" type="button" disabled>正在准备答题… <span aria-hidden="true">↗</span></button>
-            <small>单选闯关 · 共五题 · 答后查看解析</small>
-          </div>
-        </section>
-        <section class="ai-tree-stage" id="ai-tree-stage" aria-label="青铜树数字模型展示区">
-          <div class="ai-tree-model-frame" id="ai-tree-model-frame">
-            <div class="ai-tree-model-fallback" id="ai-tree-model-fallback">
-              <div class="ai-tree-fallback-mark" aria-hidden="true">枝</div>
-              <div class="ai-tree-fallback-copy"><b>青铜树数字模型</b><p id="ai-tree-model-status" role="status" aria-live="polite">模型正在载入。场景图为 AI 艺术想象，不是文物照片。</p><button class="ai-tree-retry" id="ai-tree-model-retry" type="button" hidden>重试加载模型</button></div>
-            </div>
-            <canvas id="ai-tree-model-canvas" aria-label="可拖动旋转、缩放观察的青铜树数字模型" hidden tabindex="0"></canvas>
-            <div class="ai-tree-hotspots" id="ai-tree-hotspots" role="group" aria-label="模型可交互部位" hidden></div>
-            <div class="ai-tree-model-controls" role="group" aria-label="神树模型观察控制">
-              <button id="ai-tree-model-reset" type="button" aria-label="回到模型初始视角">回到初始视角</button>
-            </div>
-            <aside class="ai-tree-hotspot-card" id="ai-tree-hotspot-card" aria-live="polite" hidden>
-              <button type="button" id="ai-tree-hotspot-close" class="ai-tree-card-close" aria-label="关闭部位资料">×</button>
-              <small id="ai-tree-hotspot-kicker">模型观察</small><h2 id="ai-tree-hotspot-title"></h2><p id="ai-tree-hotspot-description"></p><button type="button" id="ai-tree-hotspot-target" class="ai-tree-card-action" hidden></button>
-            </aside>
-            <p class="ai-tree-model-caption"><span>青铜树数字模型素材</span><small>本地 M379 模型包 · 模型身份与扫描来源待核实</small></p>
-            <p class="ai-tree-model-hint" id="ai-tree-model-hint">拖动旋转 · 滚轮或双指缩放</p>
-          </div>
-          <details class="ai-tree-model-source"><summary>模型与场景说明</summary><p>模型文件取自本地素材包「M379 青铜树神树 / FBX格式.zip」，包含一个 3D FBX 与配套材质贴图。此名称和预览用于说明素材来源，不代表它是经核验的馆藏扫描模型；授权及扫描来源待核实。背景使用 AI 艺术想象场景图，不是考古现场或文物照片。</p></details>
-          <p class="ai-tree-load-error" id="ai-tree-load-error" role="status" aria-live="polite" hidden></p>
-        </section>
-      </div>
-      <dialog class="ai-tree-quiz-dialog" id="ai-tree-quiz-dialog" aria-labelledby="ai-tree-quiz-dialog-title">
-        <header class="ai-tree-quiz-dialog-header">
-          <div><p>BRONZE TREE · QUIZ</p><h2 id="ai-tree-quiz-dialog-title">神树知识闯关</h2></div>
-          <div class="ai-tree-quiz-dialog-tools">
-            <button class="ai-tree-quiz-next" id="ai-tree-next-question" type="button" hidden>下一题 <span aria-hidden="true">→</span></button>
-            <button class="ai-tree-quiz-close" id="ai-tree-quiz-close" type="button" aria-label="关闭答题窗口">×</button>
-          </div>
-        </header>
-        <div class="ai-tree-quiz-loading" id="ai-tree-quiz-loading" role="status">正在准备题目…</div>
-        <div class="ai-tree-quiz-body" id="ai-tree-quiz-body" hidden></div>
-      </dialog>
-      <button class="ai-tree-guide-fab" id="ai-tree-guide-fab" type="button" aria-label="打开 AI 讲解员">问 <span>AI 讲解员</span></button>
-      <footer class="ai-tree-footer">
-        <a href="/?page=ai-exhibition&amp;room=eye" data-ai-room-link="eye">← 返回以目观天</a>
-        <nav aria-label="展览空间进度"><a href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer"><b>01</b><span>序厅</span></a><a href="/?page=ai-exhibition&amp;room=eye" data-ai-room-link="eye"><b>02</b><span>以目观天</span></a><span aria-current="step"><b>03</b><span>神树探索厅</span></span><a href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo"><b>04</b><span>人神之间</span></a><a href="/?page=ai-exhibition&amp;room=finale" data-ai-room-link="finale"><b>05</b><span>文明回声</span></a></nav>
-        <p>AI 艺术想象 · 不代表古蜀历史复原</p>
-      </footer>
-      <dialog class="ai-tree-guide-dialog" id="ai-tree-guide-dialog" aria-labelledby="ai-tree-guide-title">
-        <button class="ai-tree-dialog-close" id="ai-tree-guide-close" type="button" aria-label="关闭 AI 讲解员">×</button>
-        <div class="ai-tree-dialog-scroll"><p class="ai-tree-overline">CULTURAL GUIDE · SOURCE AWARE</p><h2 id="ai-tree-guide-title">神树探索厅 · AI 讲解员</h2><p class="ai-tree-guide-status" id="ai-tree-guide-status" role="status" aria-live="polite">正在检查智谱讲解服务…</p>
-          <section class="ai-tree-guide-context"><h3>当前探索</h3><p id="ai-tree-guide-context"></p></section>
-          <div class="ai-tree-guide-questions" id="ai-tree-guide-questions" aria-label="建议追问"><button type="button">这道题的线索在哪里？</button><button type="button">这段证据具体说明了什么？</button><button type="button">哪些是器物事实，哪些属于研究解释？</button></div>
-          <form class="ai-tree-guide-form" id="ai-tree-guide-form"><label for="ai-tree-guide-input">继续追问 <small>不超过 300 字</small></label><textarea id="ai-tree-guide-input" maxlength="300" rows="3" placeholder="例如：请结合题目证据解释正确答案"></textarea><button class="button button-outline" type="submit">提交问题</button><small>回答经本地 PDF 检索提供依据；智谱 API Key 只在服务端使用。</small></form>
-          <section class="ai-tree-guide-answer" id="ai-tree-guide-answer" aria-live="polite" hidden></section>
-          <p class="ai-tree-guide-unavailable" id="ai-tree-guide-unavailable" hidden></p>
-          <section><h3>本空间资料</h3><div class="ai-tree-guide-sources" id="ai-tree-guide-sources"></div></section>
-        </div>
-      </dialog>
-    </section>
-
-    <section class="ai-echo-room" id="ai-echo-room" aria-labelledby="ai-echo-title" hidden>
-      <img class="ai-echo-poster" src="/assets/ai-exhibition/echo-room-poster.jpg" alt="三星堆青铜面具博物馆展陈照片，仅作空间背景，不代表当前选择的器物" fetchpriority="high">
-      <video class="ai-echo-video" id="ai-echo-video" autoplay muted loop playsinline preload="metadata" poster="/assets/ai-exhibition/echo-room-poster.jpg" aria-label="人神之间空间氛围影像；面具仅为背景画面">
-        <source data-src="/assets/ai-exhibition/echo-room-loop.mp4" type="video/mp4">
-      </video>
-      <div class="ai-echo-shade" aria-hidden="true"></div>
-      <header class="ai-echo-topbar">
-        <a class="ai-echo-back" href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree">← 返回神树探索厅</a>
-        <p class="ai-echo-brand">三星堆 AI 艺术想象展 <span>· 04 / 05</span></p>
-        <p class="ai-echo-video-note">AI 氛围影像 · 不代表历史场景复原</p>
-      </header>
-      <div class="ai-echo-main">
-        <div class="ai-echo-intro">
-          <p class="ai-echo-kicker">AN OBJECT, A CONTEMPORARY ECHO</p>
-          <h1 id="ai-echo-title">人神之间</h1>
-          <p class="ai-echo-subtitle">器物回响</p>
-          <p class="ai-echo-lede">静下心来，选择一件器物。让可观察的形态、尚待讨论的解释，与此刻的你相遇。</p>
-          <p class="ai-echo-disclaimer">这里的“神启”是当代互动文案，不是古代原文、真实神谕或预测。</p>
-          <a class="ai-echo-button ai-echo-button-gold ai-echo-next-final" href="/?page=ai-exhibition&amp;room=finale" data-ai-room-link="finale" aria-label="结束参观并前往第五空间：文明回声">继续前往文明回声 <span aria-hidden="true">→</span></a>
-          <p class="ai-echo-background-note">背景面具仅作空间氛围；静态照片：Gary Todd / Wikimedia Commons · CC0 1.0。<a href="https://commons.wikimedia.org/wiki/File:Ancient_Bronze_Mask_from_Sanxingdui_(9951438235).jpg" target="_blank" rel="noopener noreferrer">查看图片来源 ↗</a></p>
-        </div>
-        <section class="ai-echo-choice-stage" aria-labelledby="ai-echo-question-title">
-          <div class="ai-echo-loading" id="ai-echo-loading" role="status" aria-live="polite">正在读取精选器物档案…</div>
-          <div class="ai-echo-error" id="ai-echo-error" role="alert" hidden><p>器物档案暂时无法读取。</p><button class="ai-echo-button ai-echo-button-quiet" id="ai-echo-retry" type="button">重新读取</button></div>
-          <div class="ai-echo-choice-content" id="ai-echo-choice-content" hidden>
-            <div class="ai-echo-question-block">
-              <div><p class="ai-echo-section-label">带着一个问题</p><h2 id="ai-echo-question-title">此刻，你想从哪里开始？</h2></div>
-              <button class="ai-echo-skip" id="ai-echo-skip" type="button" aria-pressed="true">暂不选择</button>
-            </div>
-            <div class="ai-echo-themes" id="ai-echo-themes" role="group" aria-label="选择探索主题">
-              <button type="button" data-theme="seeking" aria-pressed="true">我正在寻找什么</button>
-              <button type="button" data-theme="uncertainty" aria-pressed="false">面对未知时如何选择</button>
-              <button type="button" data-theme="world" aria-pressed="false">如何理解人与世界的关系</button>
-            </div>
-            <div class="ai-echo-object-heading"><div><p class="ai-echo-section-label">从档案中选一件</p></div><button class="ai-echo-button ai-echo-button-quiet" id="ai-echo-random" type="button">替我选择 <span aria-hidden="true">↗</span></button></div>
-            <div class="ai-echo-artifacts" id="ai-echo-artifacts" aria-label="选择一件三星堆器物"></div>
-            <p class="ai-echo-data-status" id="ai-echo-data-status" role="status" aria-live="polite"></p>
-          </div>
-          <section class="ai-echo-reveal" id="ai-echo-reveal" aria-live="polite" aria-labelledby="ai-echo-reveal-title" hidden>
-            <p class="ai-echo-section-label">一段当代器物回响 · 非预测</p>
-            <p class="ai-echo-selected-name" id="ai-echo-selected-name"></p>
-            <h2 id="ai-echo-reveal-title" class="ai-echo-reveal-line"></h2>
-            <p class="ai-echo-reveal-note">AI 工作流生成的当代文案，不代表古代原文或学术定论。</p>
-            <details class="ai-echo-why" id="ai-echo-why"><summary>为何得到这句话</summary><div class="ai-echo-why-content" id="ai-echo-why-content"></div></details>
-            <div class="ai-echo-reveal-actions"><button class="ai-echo-button ai-echo-button-gold" id="ai-echo-again" type="button">再问一次</button><button class="ai-echo-button" id="ai-echo-change" type="button">换一件器物</button><button class="ai-echo-text-button" id="ai-echo-return" type="button">返回选择</button></div>
-          </section>
-        </section>
-      </div>
-      <footer class="ai-echo-footer">
-        <a href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree">← 返回神树探索厅</a>
-        <nav aria-label="展览空间进度"><a href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer"><b>01</b><span>序厅</span></a><a href="/?page=ai-exhibition&amp;room=eye" data-ai-room-link="eye"><b>02</b><span>以目观天</span></a><a href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree"><b>03</b><span>神树探索厅</span></a><span aria-current="step"><b>04</b><span>人神之间</span></span><a href="/?page=ai-exhibition&amp;room=finale" data-ai-room-link="finale"><b>05</b><span>文明回声</span></a></nav>
-        <p>考古事实、学者推论与当代艺术表达分层呈现</p>
-      </footer>
-      <p class="ai-echo-video-error" id="ai-echo-video-error" role="status" hidden>背景影像未能播放，当前显示静态展厅画面。</p>
-    </section>
-
-    <section class="ai-finale-room" id="ai-finale-room" aria-labelledby="ai-finale-title" hidden>
-      <img class="ai-finale-poster" id="ai-finale-poster" src="/assets/ai-exhibition/civilization-echoes-ending.png" alt="AI 艺术想象的尾厅夜景与地面倒影，不代表古蜀历史场景复原" fetchpriority="high">
-      <video class="ai-finale-video" id="ai-finale-video" muted autoplay loop playsinline preload="none" poster="/assets/ai-exhibition/civilization-echoes-ending.png" aria-label="文明回声尾厅的循环氛围影像">
-        <source data-src="/assets/ai-exhibition/civilization-echoes-ending-loop.mp4" type="video/mp4">
-      </video>
-      <div class="ai-finale-shade" aria-hidden="true"></div>
-      <header class="ai-finale-topbar">
-        <a href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo">← 返回人神之间</a>
-        <p>三星堆 AI 艺术想象展 <i>·</i> 05 / 05</p>
-        <span>展览完成</span>
-      </header>
-      <div class="ai-finale-content">
-        <p class="ai-finale-overline">A QUIET MOMENT AFTER THE VISIT</p>
-        <h1 id="ai-finale-title">文明回声</h1>
-        <p class="ai-finale-line ai-finale-line-primary">我们所见，仍是古蜀文明的一角。</p>
-        <p class="ai-finale-line ai-finale-line-secondary">未解之问，留待新的发现，也留给继续凝望的人。</p>
-        <p class="ai-finale-disclaimer">本展部分影像为 AI 艺术想象，不代表历史场景复原；器物解读以考古资料与研究观点为依据。</p>
-        <div class="ai-finale-actions" aria-label="尾厅操作">
-          <a class="ai-finale-button ai-finale-button-primary" href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer">回望展览</a>
-          <button class="ai-finale-button" id="ai-finale-restart" type="button">重新开始</button>
-          <button class="ai-finale-text-button" id="ai-finale-open-echo" type="button">留下你的回声</button>
-        </div>
-      </div>
-      <footer class="ai-finale-footer">
-        <a href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo">← 返回人神之间</a>
-        <nav aria-label="展览空间进度">
-          <a href="/?page=ai-exhibition&amp;room=foyer" data-ai-room-link="foyer"><b>01</b><span>序厅</span></a>
-          <a href="/?page=ai-exhibition&amp;room=eye" data-ai-room-link="eye"><b>02</b><span>以目观天</span></a>
-          <a href="/?page=ai-exhibition&amp;room=tree" data-ai-room-link="tree"><b>03</b><span>神树探索厅</span></a>
-          <a href="/?page=ai-exhibition&amp;room=echo" data-ai-room-link="echo"><b>04</b><span>人神之间</span></a>
-          <span aria-current="step"><b>05</b><span>文明回声</span></span>
-        </nav>
-        <p>展览完成 · 仍可继续探索</p>
-      </footer>
-      <p class="ai-finale-video-status" id="ai-finale-video-status" role="status" aria-live="polite" hidden>尾厅影像暂时无法播放，当前显示静态画面。</p>
-      <dialog class="ai-finale-dialog" id="ai-finale-dialog" aria-labelledby="ai-finale-dialog-title">
-        <button class="ai-finale-dialog-close" id="ai-finale-close" type="button" aria-label="关闭回声留言">×</button>
-        <form class="ai-finale-dialog-content" id="ai-finale-form">
-          <p class="ai-finale-overline">LEAVE A QUIET NOTE</p>
-          <h2 id="ai-finale-dialog-title">留下你的回声</h2>
-          <p>写下一句此刻的感受，或留一个仍想追问的问题。</p>
-          <label for="ai-finale-note">你的回声 <small>选填 · 最多 500 字</small></label>
-          <textarea id="ai-finale-note" name="note" maxlength="500" rows="5" placeholder="此刻，你想留下什么？"></textarea>
-          <p class="ai-finale-local-note">内容保存在本机浏览器。</p>
-          <div class="ai-finale-dialog-actions"><button class="ai-finale-button ai-finale-button-primary" type="submit">保存留言</button><button class="ai-finale-button" id="ai-finale-cancel" type="button">稍后再说</button></div>
-          <p class="ai-finale-save-status" id="ai-finale-save-status" role="status" aria-live="polite"></p>
-        </form>
-      </dialog>
-    </section>
-
-    <dialog class="ai-eye-create-dialog" id="ai-eye-create-dialog" aria-labelledby="ai-eye-create-title">
-      <button class="ai-eye-dialog-close" id="ai-eye-create-close" type="button" aria-label="关闭观天艺术创作面板">×</button>
-      <div class="ai-eye-dialog-scroll">
-        <p class="ai-eye-overline">CELESTIAL PATTERN DESIGN</p><h2 id="ai-eye-create-title">设计我的天象纹样</h2>
-        <p class="ai-eye-dialog-note">本面板将天象主题、构图方式和补充要求分别传入 Coze 工作流。工作流会结合已配置的参考图生成二维装饰纹样；参考图只借鉴线描与分层装饰语言，不复刻文物或人物。作品是当代设计，不代表已证实的古蜀天文知识。</p>
-        <form id="ai-eye-create-form">
-          <fieldset><legend>天象主题 <small>对应 celestial_subject，可多选最多 3 项，也可自定义</small></legend><div class="ai-eye-choice-row ai-eye-choice-multi"><label><input type="checkbox" name="celestial" value="日轮"><span>日轮</span></label><label><input type="checkbox" name="celestial" value="星点"><span>星点</span></label><label><input type="checkbox" name="celestial" value="同心轨迹"><span>同心轨迹</span></label><label><input type="checkbox" name="celestial" value="流动光带"><span>流动光带</span></label></div></fieldset>
-          <label class="ai-eye-extra-label" for="ai-eye-custom-subject">自定义天象 <small>选填；可输入彗星、日食、银河、流星雨等</small></label><input class="ai-eye-text-input" id="ai-eye-custom-subject" maxlength="60" type="text" placeholder="输入你想表现的天象；也可以只勾选上方主题">
-          <fieldset><legend>构图方式 <small>对应 composition · 均保持三层纹样结构</small></legend><div class="ai-eye-choice-row ai-eye-composition-options"><label><input type="radio" name="composition" value="三层堆叠，天象符号居中，上下装饰纹带平衡呼应" checked><span>主体居中<br><small>上下纹带呼应</small></span></label><label><input type="radio" name="composition" value="三层堆叠，天象主体位于上层，山形与云气纹带置于下方"><span>天象在上<br><small>下方山形云气</small></span></label><label><input type="radio" name="composition" value="三层堆叠，以中轴对称组织天象主体、装饰纹带与连续几何边框"><span>中轴对称<br><small>边框连续简洁</small></span></label></div></fieldset>
-          <fieldset><legend>纹样细节 <small>对应 detail，可多选最多 3 项</small></legend><div class="ai-eye-choice-row ai-eye-choice-multi"><label><input type="checkbox" name="detail_feature" value="星点清晰可辨"><span>星点清晰</span></label><label><input type="checkbox" name="detail_feature" value="云气以回旋线条表现"><span>回旋云气</span></label><label><input type="checkbox" name="detail_feature" value="下方加入简化山形纹样"><span>山形纹样</span></label><label><input type="checkbox" name="detail_feature" value="几何边框简洁连续"><span>简洁边框</span></label></div></fieldset>
-          <label class="ai-eye-extra-label" for="ai-eye-extra">补充要求 <small>对应 detail · 选填，不超过 120 字</small></label><textarea id="ai-eye-extra" maxlength="120" rows="2" placeholder="例如：让星点更清晰，云气线条更舒展"></textarea><label class="ai-eye-extra-label" for="ai-eye-art-title">作品名称 <small>保存到账号时使用 · 选填</small></label><input class="ai-eye-text-input" id="ai-eye-art-title" maxlength="100" type="text" placeholder="例如：星点与云气">
-          <div class="ai-eye-prompt-block"><div><b>本次工作流参数预览</b><button id="ai-eye-copy-prompt" type="button" class="ai-eye-text-button">复制参数描述</button></div><pre id="ai-eye-prompt-preview" aria-live="polite"></pre></div>
-          <p class="ai-eye-generation-status" id="ai-eye-generation-status" role="status" aria-live="polite"></p>
-          <div class="ai-eye-result" id="ai-eye-result" hidden><img id="ai-eye-result-image" alt="本次会话生成的二维天象纹样预览"><p id="ai-eye-result-label"></p><p class="ai-eye-expiry">生成结果仅在本次会话预览。点击“保存到我的作品”后，图片会复制到账号私有存储；未保存的作品不会上传。</p><div><a class="button button-outline" id="ai-eye-download" href="#" target="_blank" rel="noopener noreferrer">打开或保存作品</a><button class="button button-outline" id="ai-eye-save" type="button">保存到我的作品</button><button class="button button-outline" id="ai-eye-echo" type="button">带着作品进入人神之间</button></div><p class="ai-eye-generation-status" id="ai-eye-save-status" role="status" aria-live="polite"></p></div>
-          <div class="ai-eye-dialog-actions"><button class="button button-gold" id="ai-eye-generate" type="submit" disabled>检查中…</button><button class="button button-outline" id="ai-eye-cancel" type="button" hidden>取消本次请求</button></div>
-        </form>
-      </div>
-    </dialog>
-
-    <dialog class="ai-eye-feature-dialog" id="ai-eye-feature-dialog" aria-label="纵目面具眼部资料" aria-modal="false">
-      <button class="ai-eye-dialog-close" id="ai-eye-feature-close" type="button" aria-label="关闭眼部资料卡">×</button>
-      <div class="ai-eye-feature-scroll" id="ai-eye-feature-content"></div>
-    </dialog>
     <section id="login-view" class="login-page" aria-labelledby="login-title">
       <div class="login-shell">
         <div class="login-story" aria-hidden="true">
@@ -789,7 +491,7 @@
     </section>
   </main>
 
-  <footer class="site-footer" id="sources"><div class="footer-main"><div class="footer-brand"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">三星堆<small>古蜀文明数字探索平台</small></span></a><p>让文物说话，让证据有迹可循。</p></div><div class="footer-column"><b>探索</b><a href="#discover">文明与发现</a><a href="#collection">文物档案</a><a href="#exhibition">数字展厅</a><a href="/?page=graph" data-graph-link>坑位空间探索</a></div><div class="footer-column"><b>参与</b><a href="/?page=fieldwork" data-fieldwork-link data-fieldwork-nav>互动考古</a><a href="#learning">研学中心</a><button class="footer-link" data-open-guide>AI 文化导览</button></div><div class="footer-column footer-sources"><b>资料与图像来源</b><a href="https://www.sxd.cn/relics/" target="_blank" rel="noreferrer">三星堆博物馆 · 文物介绍 ↗</a><a href="https://archives.scu.edu.cn/info/1015/3023.htm" target="_blank" rel="noreferrer">四川大学档案馆 · 早期考古史料 ↗</a><a href="https://www.scspc.gov.cn/lfdt/202106/157515.html" target="_blank" rel="noreferrer">四川人大网 · 三星堆史料 ↗</a><a href="https://commons.wikimedia.org/wiki/File:%E4%B8%89%E6%98%9F%E5%A0%86%E5%87%BA%E5%9C%9F%E9%9D%92%E9%93%9C%E5%A4%A7%E7%AB%8B%E4%BA%BA%E5%83%8F,_2017-09-17.jpg" target="_blank" rel="noreferrer">Wikimedia · Siyuwj · CC BY-SA 4.0 ↗</a><a href="https://commons.wikimedia.org/wiki/File:Bronze_Sacred_Tree.jpg" target="_blank" rel="noreferrer">Wikimedia · momo · CC BY 2.0 ↗</a><a href="https://commons.wikimedia.org/wiki/File:Sanxingdui_Bronsmask.jpg" target="_blank" rel="noreferrer">Wikimedia · Bairuilong · CC BY-SA 4.0 ↗</a></div></div><div class="footer-bottom"><span>© 2026 三星堆 · 古蜀文明数字探索平台　/　概念原型</span><span>图片按作者及授权协议标注；示意图不代表真实器物或考古记录。</span><a href="#top">回到顶部 ↑</a></div></footer>
+  <footer class="site-footer" id="sources"><div class="footer-main"><div class="footer-brand"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">三星堆<small>古蜀文明数字探索平台</small></span></a><p>让文物说话，让证据有迹可循。</p></div><div class="footer-column"><b>探索</b><a href="#discover">文明与发现</a><a href="#collection">文物档案</a><a href="#exhibition">数字体验馆</a><a href="/?page=graph" data-graph-link>坑位空间探索</a></div><div class="footer-column"><b>参与</b><a href="/?page=fieldwork" data-fieldwork-link data-fieldwork-nav>互动考古</a><a href="#learning">研学中心</a><button class="footer-link" data-open-guide>AI 文化导览</button></div><div class="footer-column footer-sources"><b>资料与图像来源</b><a href="https://www.sxd.cn/relics/" target="_blank" rel="noreferrer">三星堆博物馆 · 文物介绍 ↗</a><a href="https://archives.scu.edu.cn/info/1015/3023.htm" target="_blank" rel="noreferrer">四川大学档案馆 · 早期考古史料 ↗</a><a href="https://www.scspc.gov.cn/lfdt/202106/157515.html" target="_blank" rel="noreferrer">四川人大网 · 三星堆史料 ↗</a><a href="https://commons.wikimedia.org/wiki/File:%E4%B8%89%E6%98%9F%E5%A0%86%E5%87%BA%E5%9C%9F%E9%9D%92%E9%93%9C%E5%A4%A7%E7%AB%8B%E4%BA%BA%E5%83%8F,_2017-09-17.jpg" target="_blank" rel="noreferrer">Wikimedia · Siyuwj · CC BY-SA 4.0 ↗</a><a href="https://commons.wikimedia.org/wiki/File:Bronze_Sacred_Tree.jpg" target="_blank" rel="noreferrer">Wikimedia · momo · CC BY 2.0 ↗</a><a href="https://commons.wikimedia.org/wiki/File:Sanxingdui_Bronsmask.jpg" target="_blank" rel="noreferrer">Wikimedia · Bairuilong · CC BY-SA 4.0 ↗</a></div></div><div class="footer-bottom"><span>© 2026 三星堆 · 古蜀文明数字探索平台　/　概念原型</span><span>图片按作者及授权协议标注；示意图不代表真实器物或考古记录。</span><a href="#top">回到顶部 ↑</a></div></footer>
 
   <dialog class="modal artifact-modal" id="artifact-modal" aria-labelledby="artifact-title"><button class="modal-close" data-close-modal aria-label="关闭文物档案">×</button><div class="modal-content"><div class="modal-image" id="modal-image"></div><div class="modal-copy"><p class="eyebrow" id="modal-kicker">OBJECT RECORD</p><h2 id="artifact-title">器物档案</h2><p class="modal-subtitle" id="modal-subtitle"></p><div class="record-table" id="record-table"></div><p class="record-interpretation" id="record-interpretation"></p><div class="modal-citation" id="modal-citation"></div><a class="button button-outline" id="modal-detail-link" data-modal-detail-link href="/?artifact=">查看完整文物详情 <span>↗</span></a><button class="button button-outline" data-modal-ask>带我看相关页面 <span>↗</span></button><p class="small-note">AI 导览会推荐相关页面，由你选择跳转，不生成回答。</p></div></div></dialog>
 

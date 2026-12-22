@@ -1,0 +1,156 @@
+{
+  "title": "三星堆 Ontology competency question coverage matrix",
+  "version": "v1.0",
+  "scope": "当前JSONL关系图、Ontology/RDF导出、Fuseki固定谓词查询、/api/guide/query路由与已有structured QA/PDF RAG边界；不代表覆盖三星堆全部考古知识。",
+  "snapshot": {
+    "graph_nodes": 350,
+    "graph_edges": 851,
+    "predicate_counts": {
+      "associated_with_site": 300,
+      "covers_context": 37,
+      "documented_in": 13,
+      "found_in": 189,
+      "has_component_found_in_context": 1,
+      "has_material_or_technique_label": 300,
+      "has_related_component_from_context": 3,
+      "part_of": 8
+    },
+    "node_type_counts": {
+      "artifact": 311,
+      "event": 15,
+      "context": 8,
+      "report": 8,
+      "material_or_technique": 5,
+      "exhibition": 2,
+      "site": 1
+    },
+    "source_ids_count": 313,
+    "structured_qa_records": 17,
+    "spatial_evidence_review_status": "needs_review"
+  },
+  "coverage": [
+    {
+      "area": "direct_graph_predicates",
+      "items": [
+        "associated_with_site",
+        "covers_context",
+        "documented_in",
+        "found_in",
+        "has_component_found_in_context",
+        "has_material_or_technique_label",
+        "has_related_component_from_context",
+        "part_of"
+      ],
+      "acceptance_question_ids": [
+        "CQ-01",
+        "CQ-02",
+        "CQ-03",
+        "CQ-04",
+        "CQ-05",
+        "CQ-06",
+        "CQ-07",
+        "CQ-08",
+        "CQ-09",
+        "CQ-10",
+        "CQ-11",
+        "CQ-17",
+        "CQ-19",
+        "CQ-20",
+        "CQ-21",
+        "CQ-22"
+      ],
+      "status": "covered_by_queries"
+    },
+    {
+      "area": "owl_inverse",
+      "items": [
+        "contains_context from inverseOf part_of"
+      ],
+      "acceptance_question_ids": [
+        "CQ-08",
+        "CQ-25"
+      ],
+      "status": "derived_query_supported_no_direct_assertions"
+    },
+    {
+      "area": "structured_qa",
+      "items": [
+        "qa-k3-discovery-and-excavation-dates",
+        "qa-k3-location-and-shape",
+        "qa-k3-artifact-counts",
+        "qa-k3-burial-date",
+        "qa-k3-stratigraphy-and-fill",
+        "qa-k3-k2-k7-k8-cross-pit-joins",
+        "qa-k7-counts-provisional",
+        "qa-k7-excavation-stages",
+        "qa-k7-object-date-vs-burial-date",
+        "qa-k6-cuts-k7",
+        "qa-k8-counts-layers-and-date",
+        "qa-ritual-pits-function-hypothesis",
+        "qa-cross-pit-composite-beast-zun",
+        "qa-cross-pit-composite-inverted-bird",
+        "qa-cross-pit-bronze-altar-status",
+        "qa-cross-pit-priest-king-interpretation",
+        "qa-k3-dating-version-difference"
+      ],
+      "acceptance_question_ids": [
+        "CQ-14",
+        "CQ-15",
+        "CQ-34",
+        "CQ-35",
+        "CQ-36",
+        "CQ-37",
+        "CQ-38",
+        "CQ-39",
+        "CQ-40",
+        "CQ-41",
+        "CQ-42",
+        "CQ-43",
+        "CQ-44",
+        "CQ-45",
+        "CQ-46",
+        "CQ-47",
+        "CQ-48",
+        "CQ-49",
+        "CQ-50",
+        "CQ-51"
+      ],
+      "status": "partial_route_acceptance_targets"
+    },
+    {
+      "area": "data_gaps",
+      "items": [
+        "motif entities/relations",
+        "unresolved context entities",
+        "exhibition-to-artifact membership",
+        "review queue/public workflow",
+        "stratigraphy query predicates",
+        "validated precise pit coordinates",
+        "generic artifact dating and confidence intervals"
+      ],
+      "acceptance_question_ids": [
+        "CQ-13",
+        "CQ-15",
+        "CQ-29",
+        "CQ-30",
+        "CQ-31",
+        "CQ-32",
+        "CQ-33",
+        "CQ-34",
+        "CQ-52"
+      ],
+      "status": "implemented_scoped_answers_or_abstentions"
+    }
+  ],
+  "routes": {
+    "abstain": 7,
+    "clarify": 1,
+    "graph": 25,
+    "structured_qa+pdf_rag": 20
+  },
+  "implementation_status": {
+    "implemented": 53
+  },
+  "question_count": 53,
+  "completeness_rule": "All 53 question routes have explicit implemented behavior in the current v1 web application: answer from graph/structured QA/PDF RAG when evidence exists, otherwise return a scoped clarification or abstention. New data and predicates require corresponding updates to the suite and matrix."
+}

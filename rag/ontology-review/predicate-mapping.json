@@ -1,0 +1,47 @@
+{
+  "version": "0.1.0",
+  "namespace_status": "provisional_local_urn",
+  "class_namespace": "urn:sxd:class:",
+  "property_namespace": "urn:sxd:property:",
+  "entity_namespace": "urn:sxd:entity:",
+  "review_metadata": {
+    "source_field": "evidence",
+    "review_status_field": "record_status",
+    "review_basis_field": "review.basis",
+    "source_page_rechecked_field": "review.primary_source_page_rechecked"
+  },
+  "classes": {
+    "entity": "urn:sxd:class:Entity",
+    "documented_entity": "urn:sxd:class:DocumentedEntity",
+    "coverage_record": "urn:sxd:class:CoverageRecord",
+    "artifact": "urn:sxd:class:Artifact",
+    "site": "urn:sxd:class:Site",
+    "context": "urn:sxd:class:ArchaeologicalContext",
+    "event": "urn:sxd:class:ArchaeologicalEvent",
+    "report": "urn:sxd:class:Report",
+    "motif": "urn:sxd:class:Motif",
+    "material_or_technique": "urn:sxd:class:MaterialOrTechnique",
+    "technique": "urn:sxd:class:Technique",
+    "exhibition": "urn:sxd:class:Exhibition",
+    "unresolved_context": "urn:sxd:class:UnresolvedContext",
+    "described_artifact": "urn:sxd:class:DescribedArtifact",
+    "described_fragment_group": "urn:sxd:class:DescribedFragmentGroup",
+    "reconstructed_complex": "urn:sxd:class:ReconstructedComplex",
+    "assertion": "urn:sxd:class:Assertion",
+    "evidence": "urn:sxd:class:Evidence",
+    "qualifier": "urn:sxd:class:Qualifier"
+  },
+  "predicates": {
+    "associated_with_site": {"iri":"urn:sxd:property:AssociatedWithSite","domain":"Artifact","range":"Site","meaning":"Catalog-level association with the site; not a specific pit assignment.","source_fields":["discovery.context"]},
+    "found_in": {"iri":"urn:sxd:property:FoundIn","domain":"Artifact","range":"ArchaeologicalContext","meaning":"The source record assigns the artifact to this context.","source_fields":["discovery.excavation_unit","discovery"]},
+    "found_in_unresolved_context": {"iri":"urn:sxd:property:FoundInUnresolvedContext","domain":"Artifact","range":"UnresolvedContext","meaning":"Preserves an excavation label that has not been mapped to a context entity.","source_fields":["discovery.excavation_unit"]},
+    "has_material_or_technique_label": {"iri":"urn:sxd:property:HasMaterialOrTechniqueLabel","domain":"Artifact","range":"MaterialOrTechnique","meaning":"Preserves the catalog term verbatim; does not split mixed labels.","source_fields":["materials_and_techniques"]},
+    "has_catalog_motif": {"iri":"urn:sxd:property:HasCatalogMotif","domain":"Artifact","range":"Motif","meaning":"A source catalog motif label; interpretation status remains in qualifiers.","source_fields":["catalog_motifs","motifs"]},
+    "contains_context": {"iri":"urn:sxd:property:ContainsContext","domain":"Site","range":"ArchaeologicalContext","meaning":"A site record lists the context as belonging to its scope.","source_fields":["context_ids"]},
+    "part_of": {"iri":"urn:sxd:property:PartOf","domain":"ArchaeologicalContext","range":"Site","meaning":"An archaeological context is associated with a site.","source_fields":["site_id"]},
+    "covers_context": {"iri":"urn:sxd:property:CoversContext","domain":["ArchaeologicalEvent","Report"],"range":"ArchaeologicalContext","meaning":"An event/report record names the context in its scope; not a completeness claim.","source_fields":["context_ids","contexts_covered"]},
+    "documented_in": {"iri":"urn:sxd:property:DocumentedIn","domain":["Artifact","ArchaeologicalEvent"],"range":"Report","meaning":"The entity is documented by the linked report.","source_fields":["report_ids","report_source_id"]},
+    "has_component_found_in_context": {"iri":"urn:sxd:property:HasComponentFoundInContext","domain":"Artifact","range":"ArchaeologicalContext","meaning":"A specifically named component is reported at a context; the whole artifact is not thereby assigned there.","required_qualifiers":["component_label","whole_object_found_in_context"],"source_fields":["description"]},
+    "has_related_component_from_context": {"iri":"urn:sxd:property:HasRelatedComponentFromContext","domain":"Artifact","range":"ArchaeologicalContext","meaning":"Related components are reported at another context; do not infer the whole artifact was found there.","required_qualifiers":["component_label","whole_object_found_in_context"],"source_fields":["description"]}
+  }
+}

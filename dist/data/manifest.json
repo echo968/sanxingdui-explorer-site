@@ -1,7 +1,7 @@
 {
   "title": "三星堆数字探索平台公开数据目录",
   "version": 1,
-  "generated_at": "2026-10-28",
+  "generated_at": "2026-12-06",
   "description": "网站静态数据镜像。保留研究数据目录的相对路径；JSONL按行读取，JSON按整体读取。采集原始记录与待复核资料不等同于已核实或可直接公开的单件档案。",
   "access": {
     "base_url": "/data/",
@@ -2108,8 +2108,8 @@
       "path": "graph/edges.jsonl",
       "url": "/data/graph/edges.jsonl",
       "format": "jsonl",
-      "bytes": 722031,
-      "records": 811
+      "bytes": 887806,
+      "records": 851
     },
     {
       "path": "graph/exhibitions.jsonl",
@@ -2122,14 +2122,14 @@
       "path": "graph/nodes.jsonl",
       "url": "/data/graph/nodes.jsonl",
       "format": "jsonl",
-      "bytes": 52366,
-      "records": 331
+      "bytes": 55883,
+      "records": 350
     },
     {
       "path": "graph/schema.json",
       "url": "/data/graph/schema.json",
       "format": "json",
-      "bytes": 2346
+      "bytes": 2858
     },
     {
       "path": "learning/connections.json",
@@ -2205,7 +2205,7 @@
       "path": "README.md",
       "url": "/data/README.md",
       "format": "md",
-      "bytes": 18176
+      "bytes": 18875
     },
     {
       "path": "sources.json",

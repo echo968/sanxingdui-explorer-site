@@ -8,10 +8,18 @@
     "ingest:pdf": "node scripts/ingest_pdf_corpus.js",
     "ocr:pdf": "node scripts/run_pdf_ocr.js",
     "index:pdf": "node scripts/build_pdf_vector_index.mjs",
-    "embedding:serve": "python scripts/local_bge_embedding_server.py"
+    "embedding:serve": "python scripts/local_bge_embedding_server.py",
+    "experience:index": "node scripts/build_experience_kb_index.mjs",
+    "ontology:export": "python scripts/ontology_pipeline.py export",
+    "ontology:validate": "python scripts/ontology_pipeline.py validate",
+    "ontology:build": "python scripts/ontology_pipeline.py build",
+    "ontology:load": "python scripts/load_ontology_to_fuseki.py",
+    "ontology:serve": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start_fuseki.ps1",
+    "ontology:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start_fuseki.ps1 -Stop"
   },
   "dependencies": {
     "@langchain/core": "^1.0.0",
-    "@langchain/openai": "^1.0.0"
+    "@langchain/openai": "^1.0.0",
+    "undici": "^7.30.5"
   }
 }

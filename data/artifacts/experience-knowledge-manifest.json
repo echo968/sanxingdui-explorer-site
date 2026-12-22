@@ -1,0 +1,19 @@
+{
+  "name": "三星堆文物图片检索知识库",
+  "version": 1,
+  "built_at": "2026-12-04",
+  "record_count": 300,
+  "image_count": 300,
+  "image_bytes": 119276247,
+  "categories": {
+    "玉器": 70,
+    "石器": 20,
+    "金器": 6,
+    "陶器": 84,
+    "青铜器": 120
+  },
+  "source_catalog": "四川省文物考古研究院等编《三星堆出土文物全记录》（天地出版社，2009）精选记录",
+  "embedding_status": "pending_api_key_and_vector_store",
+  "rights_status": "unknown_pending_review",
+  "record_status": "needs_review"
+}

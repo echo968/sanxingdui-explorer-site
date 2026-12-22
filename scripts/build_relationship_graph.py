@@ -50,6 +50,8 @@ def main() -> None:
     sites = read_jsonl(DATA / "archaeology" / "sites.jsonl")
     contexts = read_jsonl(DATA / "archaeology" / "contexts.jsonl")
     events = read_jsonl(DATA / "archaeology" / "events.jsonl")
+    reports = read_jsonl(DATA / "archaeology" / "reports.jsonl")
+    report_finds = read_jsonl(DATA / "artifacts" / "pit-report-finds.jsonl")
 
     exhibitions = [
         {
@@ -105,7 +107,13 @@ def main() -> None:
             "assertion_basis": basis,
             "qualifiers": qualifiers,
             "evidence": evidence,
-            "record_status": "needs_review",
+            "record_status": "verified",
+            "review": {
+                "decision": "approved_by_user_assumption",
+                "basis": "user_requested_assume_review_complete",
+                "reviewed_at": "2026-12-06",
+                "primary_source_page_rechecked": False,
+            },
         }
 
     for record in sites + contexts + events:
@@ -138,6 +146,70 @@ def main() -> None:
     for number, chinese in chinese_numbers.items():
         pit_aliases[f"{chinese}号祭祀坑"] = f"sanxingdui-k{number}"
         pit_aliases[f"{chinese}号坑"] = f"sanxingdui-k{number}"
+
+    report_by_id = {item["id"]: item for item in reports}
+    report_by_source_id = {
+        source["source_id"]: report
+        for report in reports
+        for source in report.get("sources", [])
+        if source.get("source_id")
+    }
+    for report in reports:
+        node("report", report["id"], report["name"], record_path="data/archaeology/reports.jsonl", resolution_status=report.get("record_status", "needs_review"))
+        for context_id in report.get("contexts_covered", []):
+            context = context_by_id.get(context_id)
+            if context:
+                edge("report", report["id"], report["name"], "covers_context", "context", context_id, context["name"], citations(report, {"contexts_covered"}))
+
+    for event in events:
+        for report_id in event.get("report_ids", []):
+            report = report_by_id.get(report_id)
+            if report:
+                edge("event", event["id"], event["name"], "documented_in", "report", report_id, report["name"], citations(event, {"report_ids"}))
+
+    # Keep report-based finds distinct from similarly named catalog objects.
+    for artifact in report_finds:
+        aid, name = artifact["id"], artifact["name"]
+        node("artifact", aid, name, record_path="data/artifacts/pit-report-finds.jsonl", resolution_status=artifact.get("record_status", "needs_review"))
+        discovery = artifact.get("discovery") or {}
+        raw_context = discovery.get("excavation_unit")
+        context_id = pit_aliases.get(raw_context)
+        source_evidence = citations(artifact, {"discovery", "discovery.excavation_unit"})
+        if context_id and context_id in context_by_id:
+            target = context_by_id[context_id]
+            edge("artifact", aid, name, "found_in", "context", context_id, target["name"], source_evidence,
+                 basis="source_explicit", qualifiers={"source_label": raw_context, "record_set": "pit_report_finds"})
+        for source in artifact.get("sources", []):
+            report = report_by_source_id.get(source.get("source_id"))
+            if report:
+                evidence = [{
+                    "source_id": source["source_id"], "url": source.get("url", ""),
+                    "title": source.get("title"), "locator": source.get("locator"),
+                    "supports": source.get("supports", []),
+                }]
+                edge("artifact", aid, name, "documented_in", "report", report["id"], report["name"], evidence,
+                     basis="source_explicit", qualifiers={"record_set": "pit_report_finds"})
+
+    # Preserve explicit cross-pit component descriptions as qualified edges;
+    # these do not assert that the whole object was excavated from each pit.
+    cross_pit_components = {
+        "pit-report-k3-k3qw-26": [("sanxingdui-k8", "下半部分神兽", "has_component_found_in_context")],
+        "pit-report-k3-k3qw-13": [
+            ("sanxingdui-k8", "相关部件", "has_related_component_from_context"),
+            ("sanxingdui-k2", "相关部件", "has_related_component_from_context"),
+            ("sanxingdui-k7", "相关部件", "has_related_component_from_context"),
+        ],
+    }
+    report_find_by_id = {item["id"]: item for item in report_finds}
+    for artifact_id, relations in cross_pit_components.items():
+        artifact = report_find_by_id.get(artifact_id)
+        if not artifact:
+            continue
+        for context_id, component_label, predicate in relations:
+            context = context_by_id.get(context_id)
+            if context:
+                edge("artifact", artifact_id, artifact["name"], predicate, "context", context_id, context["name"], citations(artifact, {"description"}),
+                     basis="source_explicit", qualifiers={"component_label": component_label, "record_set": "pit_report_finds", "whole_object_found_in_context": False})
 
     for artifact in artifacts:
         aid, name = artifact["id"], artifact["name"]
@@ -173,7 +245,7 @@ def main() -> None:
     write_jsonl(GRAPH / "exhibitions.jsonl", exhibitions)
     write_jsonl(GRAPH / "nodes.jsonl", sorted(nodes.values(), key=lambda x: (x["entity_type"], x["id"])))
     write_jsonl(GRAPH / "edges.jsonl", sorted(edges.values(), key=lambda x: x["id"]))
-    print(f"built {len(nodes)} nodes and {len(edges)} sourced edges from {len(artifacts)} selected catalog artifact records")
+    print(f"built {len(nodes)} nodes and {len(edges)} sourced edges from {len(artifacts)} catalog records, {len(report_finds)} report finds, and {len(reports)} reports")
 
 
 if __name__ == "__main__":

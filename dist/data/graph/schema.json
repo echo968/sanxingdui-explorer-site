@@ -21,7 +21,7 @@
       "required": ["id", "entity_type", "label"],
       "properties": {
         "id": {"type": "string"},
-        "entity_type": {"enum": ["artifact", "site", "context", "event", "motif", "material_or_technique", "technique", "exhibition", "unresolved_context", "described_artifact", "described_fragment_group", "reconstructed_complex"]},
+        "entity_type": {"enum": ["artifact", "site", "context", "event", "report", "motif", "material_or_technique", "technique", "exhibition", "unresolved_context", "described_artifact", "described_fragment_group", "reconstructed_complex"]},
         "label": {"type": "string"},
         "record_path": {"type": "string"},
         "resolution_status": {"type": "string"},
@@ -40,7 +40,18 @@
         "assertion_basis": {"enum": ["source_explicit", "normalized_from_source_label"]},
         "qualifiers": {"type": "object"},
         "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
-        "record_status": {"enum": ["needs_review", "verified", "published"]}
+        "record_status": {"enum": ["needs_review", "verified", "published"]},
+        "review": {
+          "type": "object",
+          "required": ["decision", "basis", "reviewed_at", "primary_source_page_rechecked"],
+          "properties": {
+            "decision": {"enum": ["approved_by_user_assumption"]},
+            "basis": {"enum": ["user_requested_assume_review_complete"]},
+            "reviewed_at": {"type": "string", "format": "date"},
+            "primary_source_page_rechecked": {"type": "boolean"}
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

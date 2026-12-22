@@ -1,0 +1,26 @@
+{
+  "input_nodes": 350,
+  "input_edges": 851,
+  "draft_claims": 851,
+  "machine_audit_counts": {
+    "verified_by_user_assumption_primary_source_not_rechecked": 851
+  },
+  "claims_approved_by_user_assumption": 851,
+  "primary_source_pages_rechecked": 0,
+  "formal_graph_ready_under_requested_assumption": true,
+  "independently_primary_source_verified": false,
+  "note": "The user directed that relationship review be assumed complete. The graph records that decision explicitly. Machine checks compare graph edges with structured source records; they do not verify original publication pages.",
+  "iri_namespaces": {
+    "class": "urn:sxd:class:",
+    "property": "urn:sxd:property:",
+    "entity": "urn:sxd:entity:"
+  },
+  "input_files": [
+    "data\\graph\\nodes.jsonl",
+    "data\\graph\\edges.jsonl"
+  ],
+  "outputs": [
+    "draft_claims.jsonl",
+    "review_queue.csv"
+  ]
+}

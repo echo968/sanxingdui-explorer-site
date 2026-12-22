@@ -1,0 +1,16 @@
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sxdClass: <urn:sxd:class:>
+PREFIX sxdProp: <urn:sxd:property:>
+
+SELECT DISTINCT ?artifact ?label ?predicate ?status ?sourceId ?locator WHERE {
+  VALUES ?predicate { sxdProp:FoundIn sxdProp:HasComponentFoundInContext sxdProp:HasRelatedComponentFromContext }
+  ?artifact a sxdClass:Artifact ; rdfs:label ?label ; ?predicate <urn:sxd:entity:sanxingdui-k2> .
+  ?claim a sxdClass:Assertion ; sxdProp:AssertionSubject ?artifact ;
+         sxdProp:AssertionObject <urn:sxd:entity:sanxingdui-k2> ;
+         sxdProp:AssertionPredicate ?predicateIri ; sxdProp:RecordStatus ?status ;
+         sxdProp:HasEvidence ?evidence .
+  FILTER(STR(?predicate) = STR(?predicateIri))
+  ?evidence sxdProp:SourceId ?sourceId ; sxdProp:SourceLocator ?locator .
+}
+ORDER BY ?label

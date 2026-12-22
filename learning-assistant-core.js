@@ -133,6 +133,9 @@ function buildOriginsAssistantPrompt(context) {
     policy.push(levels[context.hintLevel]);
   }
   if (!context.submitted) policy.push('该任务尚未提交。绝不可输出答案键、正确选项、标准分类、提交后反馈、未开放结论或其同义改写；若学生直接索要答案，邀请其先指出一条材料线索。解释阅读材料时也只解释当前文字，不推断尚未开放的课程结论。');
+  if (context.submitted && context.taskId === 'discovery' && context.stage === 'evidence' && context.material?.answer_key) {
+    policy.push('这张证据卡已经提交，现可揭晓本卡答案。若学生询问答案、对错或解释，必须明确说出“标准档位”和“学生选择”，判断两者是否一致，再依据卡片的 submitted_rationale 解释原因；不要继续用提示代替答案。还要说明这张来源卡只证明来源实际写了什么，不能把分类判断扩大成作者对整个历史问题的最终结论。');
+  }
   if (context.operation === 'check_reason') policy.push('检查学生理由时，依次判断其主张、引用的证据、证据到主张的推理连接。只指出一个最值得改进处，并提出一个具体追问；不代写、不评分、不覆盖原文。');
   if (context.operation === 'explain') policy.push('用通俗中文解释所选材料，保留其不确定性和观点归属；不要添加该材料之外的结论。');
   if (context.selectedText) policy.push('学生选中了当前可信材料中的一段原文。解释时先针对这段文字说明，再联系所在材料；不要把选中片段脱离上下文。');
@@ -203,7 +206,7 @@ function buildGeneralAssistantContext(config, input) {
   }
   const material = {
     id:taskId,title:station.title,chapter:station.chapter || '',question,
-    passages,activity:publicCourseData(activity),
+    passages,activity:publicCourseData(activity),submittedAnswer:submitted?activity:undefined,
     sources:publicCourseData(station.sources || []),submittedFeedback,
   };
   const studentWork = typeof input.choice === 'string' ? input.choice.slice(0,1600) : '';
@@ -228,6 +231,7 @@ function buildGeneralAssistantPrompt(context) {
   if(context.operation==='explain')policy.push('用通俗中文解释当前材料；若提供选中片段，先解释该片段，再联系所在段落。');
   if(context.operation==='check_reason')policy.push('围绕学生的判断、证据和两者之间的理由进行检查，只指出一个最值得改进的地方并提出一个具体追问；不代写、不评分、不修改原文。');
   if(context.operation==='ask')policy.push('自由提问仍以当前课程材料为边界；证据不足时明确说明。');
+  if(context.submitted)policy.push('当前任务已经提交。若学生询问参考答案、对错或解释，使用服务端提供的 submittedAnswer 与 submittedFeedback，明确给出资料支持的参考答案或分类，对照学生选择并解释理由；不要继续只给提示。对开放式或存在争议的任务，说明哪些部分有参考判断、哪些仍有解释空间，不制造唯一结论。');
   return `${policy.join('\n')}\n\n当前课程上下文（服务端课程资料）：\n${JSON.stringify({task:context.taskTitle,stage:context.stage,operation:context.operation,hintLevel:context.hintLevel,material:context.material,selectedExcerpt:context.selectedText||undefined,studentWork:context.choice||undefined,studentReason:context.reason||undefined,submitted:context.submitted})}`;
 }
 

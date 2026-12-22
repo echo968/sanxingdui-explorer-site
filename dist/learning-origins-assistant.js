@@ -38,7 +38,9 @@
   function renderActions(){
     const host=$('#learning-assistant-actions');host.replaceChildren();
     if(!context)return;
-    const actions=context.stage==='reading'?
+    const actions=context.submitted?
+      [['explain-answer','解释本次提交的答案'],['ask','继续追问依据']]:
+      context.stage==='reading'?
       [['explain',context.selectedText?'解释选中的句子':'解释这段材料'],['hint','提示我关注哪里']]:
       context.stage==='evidence'?
         [['hint','给我一点提示'],['ask','怎样判断材料的作用']]:
@@ -54,7 +56,7 @@
     root.hidden=!visible;
     if(!visible){closePanel(false);return;}
     $('#learning-assistant-context').textContent=`${pathNames[activePath]} · ${context.taskTitle||taskLabel(context.taskId)}`;
-    $('#learning-assistant-stage-note').textContent=context.selectedText?'已选中当前材料的一段文字；解释会优先围绕这段原文，并保留来源归属。':context.stage==='reading'?'先读当前材料，再选择需要的帮助。':context.stage==='evidence'?'围绕当前证据卡，先观察材料能说明什么。':'可以检查自己的判断理由，或回看相关材料。';
+    $('#learning-assistant-stage-note').textContent=context.submitted?'本次任务已提交；可以询问参考答案、你的选择和材料依据。':context.selectedText?'已选中当前材料的一段文字；解释会优先围绕这段原文，并保留来源归属。':context.stage==='reading'?'先读当前材料，再选择需要的帮助。':context.stage==='evidence'?'围绕当前证据卡，先观察材料能说明什么。':'可以检查自己的判断理由，或回看相关材料。';
     renderActions();
   }
 
@@ -126,7 +128,7 @@
     const reason=event.target.closest('[data-assistant-check-reason]');if(reason){event.preventDefault();event.stopPropagation();checkReason(reason.dataset.assistantCheckReason);return;}
     const expand=event.target.closest('[data-assistant-expand]');if(expand){const body=expand.closest('.learning-assistant-message')?.querySelector('.learning-assistant-body');if(body){const expanded=expand.getAttribute('aria-expanded')==='true';body.classList.toggle('is-collapsed',expanded);expand.setAttribute('aria-expanded',String(!expanded));expand.textContent=expanded?'展开更多':'收起';}return;}
     const action=event.target.closest('[data-assistant-action]')?.dataset.assistantAction;
-    if(action==='explain')explain();else if(action==='hint'||action==='hint-more')hint();else if(action==='check-reason'){const field=activePath==='origins'?(context?.taskId==='place'?'learning-record-name':'learning-record-evidence'):'';checkReason(field);}else if(action==='try'){input.placeholder='试着把材料线索和你的判断连起来…';input.focus({preventScroll:true});setStatus('先写下你的判断；需要时再要下一层提示。');}else if(action==='retry'&&lastRequest){$('#learning-assistant-status').classList.remove('is-error');void run(lastRequest);}else if(action==='ask'){const q=event.target.closest('[data-assistant-action]').textContent;void run(createPayload('ask',q));}
+    if(action==='explain')explain();else if(action==='explain-answer'&&context?.submitted){void run(createPayload('ask','本次任务已经提交。请明确说明参考答案或标准分类，对照我的选择判断是否一致，并结合课程材料解释理由和限制。'));}else if(action==='hint'||action==='hint-more')hint();else if(action==='check-reason'){const field=activePath==='origins'?(context?.taskId==='place'?'learning-record-name':'learning-record-evidence'):'';checkReason(field);}else if(action==='try'){input.placeholder='试着把材料线索和你的判断连起来…';input.focus({preventScroll:true});setStatus('先写下你的判断；需要时再要下一层提示。');}else if(action==='retry'&&lastRequest){$('#learning-assistant-status').classList.remove('is-error');void run(lastRequest);}else if(action==='ask'){const q=event.target.closest('[data-assistant-action]').textContent;void run(createPayload('ask',q));}
   });
   document.addEventListener('click',event=>{const button=event.target.closest('[data-assistant-check-reason]');if(button){event.preventDefault();checkReason(button.dataset.assistantCheckReason);}});
   $('#learning-assistant-form').addEventListener('submit',event=>{event.preventDefault();const question=input.value.trim();if(!question){setStatus('先输入一个与当前学习任务有关的问题。');input.focus();return;}void run(createPayload('ask',question));});
